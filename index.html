@@ -1,0 +1,3690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Injustice Card Clash</title>
+
+  <!-- Android PWA & Offline App Configuration -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#090c12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Card Clash" />
+  <link rel="icon" type="image/png" sizes="48x48" href="./icons/icon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180x180.png" />
+  <style>
+    :root {
+      --bg-obsidian: #070a10;
+      --panel-bg: linear-gradient(180deg, rgba(22, 30, 48, 0.96) 0%, rgba(11, 16, 28, 0.98) 100%);
+      --border-metal: #2d3b59;
+      --border-highlight: rgba(148, 163, 184, 0.25);
+      --gold: #ffd700;
+      --crimson: #ef4444;
+      --electric-blue: #3b82f6;
+      --amber: #f97316;
+      --super-cyan: #00f0ff;
+      --psychic-violet: #a855f7;
+      --hp-green: #22c55e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 28%, #1e2942 0%, #0b101c 62%, #05070c 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(56, 189, 248, 0.03) 0px,
+        rgba(56, 189, 248, 0.03) 1px,
+        transparent 1px,
+        transparent 14px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #bgEmbersCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .game-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      height: 100%;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .game-shell.shake-light {
+      animation: screenShakeLight 0.28s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    .game-shell.shake-heavy {
+      animation: screenShakeHeavy 0.48s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes screenShakeLight {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px); }
+      40% { transform: translate(4px, -2px); }
+      60% { transform: translate(-3px, -1px); }
+      80% { transform: translate(2px, 1px); }
+    }
+
+    @keyframes screenShakeHeavy {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-7px, 4px) rotate(-0.8deg); }
+      30% { transform: translate(7px, -4px) rotate(0.8deg); }
+      45% { transform: translate(-6px, -3px) rotate(-0.5deg); }
+      60% { transform: translate(5px, 3px) rotate(0.5deg); }
+      75% { transform: translate(-3px, 2px) rotate(0deg); }
+    }
+
+    /* ================= TOP HUD BAR ================= */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(24, 33, 52, 0.95), rgba(12, 17, 29, 0.95));
+      border: 1px solid var(--border-metal);
+      border-top-color: rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 5px 7px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .coin-pill-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.22), rgba(180, 83, 9, 0.22));
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 999px;
+      padding: 3px 7px 3px 4px;
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 900;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.22);
+      transition: transform 0.12s ease, box-shadow 0.2s ease;
+    }
+
+    .coin-pill-btn:active {
+      transform: scale(0.93);
+    }
+
+    .coin-pill-btn.coin-pop {
+      animation: coinPopAnim 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    @keyframes coinPopAnim {
+      0% { transform: scale(1); box-shadow: 0 0 10px rgba(250, 204, 21, 0.25); }
+      45% { transform: scale(1.16); box-shadow: 0 0 22px rgba(254, 240, 138, 0.95); }
+      100% { transform: scale(1); box-shadow: 0 0 10px rgba(250, 204, 21, 0.25); }
+    }
+
+    .coin-pill-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -80%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: skewX(-25deg);
+      animation: coinSheen 3.5s infinite;
+    }
+
+    @keyframes coinSheen {
+      0%, 75% { left: -80%; }
+      100% { left: 150%; }
+    }
+
+    .coin-svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.65));
+    }
+
+    .coin-up-tag {
+      font-size: 9px;
+      font-weight: 900;
+      background: #facc15;
+      color: #090d16;
+      border-radius: 999px;
+      padding: 0 4px;
+      line-height: 1.35;
+      margin-left: 1px;
+    }
+
+    .hud-coin-float {
+      position: absolute;
+      left: 20px;
+      top: 34px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 5px #000, 0 0 8px rgba(250, 204, 21, 0.9);
+      pointer-events: none;
+      z-index: 40;
+      animation: hudCoinRise 1s ease-out forwards;
+    }
+
+    @keyframes hudCoinRise {
+      0% { transform: translateY(6px) scale(0.75); opacity: 0; }
+      20% { transform: translateY(0px) scale(1.15); opacity: 1; }
+      100% { transform: translateY(-24px) scale(1); opacity: 0; }
+    }
+
+    .round-badge-btn {
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: #f1f5f9;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: transform 0.1s, border-color 0.2s;
+    }
+
+    .round-badge-btn:active {
+      transform: scale(0.94);
+      border-color: #38bdf8;
+    }
+
+    .help-pill-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #e2e8f0;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 1px solid #3b4c6e;
+      border-radius: 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+
+    .help-pill-btn:active {
+      transform: scale(0.93);
+      border-color: #38bdf8;
+    }
+
+    .help-q-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #38bdf8;
+      color: #090d16;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .settings-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid #3b4c6e;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .settings-btn:active {
+      transform: scale(0.92);
+      border-color: #7dd3fc;
+    }
+
+    .settings-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ================= FIGHTER STATUS PANELS ================= */
+    .status-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-metal);
+      border-top-color: var(--border-highlight);
+      border-radius: 13px;
+      padding: 6px 9px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-panel.enemy-panel { border-left: 3px solid var(--crimson); }
+    .status-panel.player-panel { border-left: 3px solid var(--hp-green); }
+
+    .fighter-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .fighter-avatar.cpu-avatar {
+      background: radial-gradient(circle at 30% 30%, #7f1d1d, #2a0a0a);
+      border: 1.5px solid #f87171;
+    }
+
+    .fighter-avatar.player-avatar {
+      background: radial-gradient(circle at 30% 30%, #0e7490, #082f49);
+      border: 1.5px solid #38bdf8;
+    }
+
+    .fighter-avatar svg {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+    }
+
+    .status-bars-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .fighter-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+    }
+
+    .cpu-level {
+      color: #fde047;
+      font-size: 10px;
+      font-weight: 900;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.25), rgba(202, 138, 4, 0.15));
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      padding: 1px 6px;
+      border-radius: 6px;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .hp-text {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #f1f5f9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hp-bar-outer {
+      width: 100%;
+      height: 14px;
+      background: #06090f;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+    }
+
+    .hp-bar-trail {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #fef08a, #f59e0b);
+      border-radius: 6px;
+      transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+      z-index: 1;
+    }
+
+    .hp-bar-fill {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      border-radius: 6px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+
+    .hp-bar-fill::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      right: 2px;
+      height: 40%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.05));
+      border-radius: 4px;
+    }
+
+    .player-hp {
+      background: linear-gradient(90deg, #15803d, #22c55e, #4ade80);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+    }
+
+    .enemy-hp {
+      background: linear-gradient(90deg, #b91c1c, #ef4444, #fb7185);
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.5);
+    }
+
+    .hp-bar-outer.low-hp {
+      border-color: #ef4444;
+      animation: lowHpPulse 0.75s infinite alternate;
+    }
+
+    @keyframes lowHpPulse {
+      from { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4), inset 0 2px 5px rgba(0, 0, 0, 0.9); }
+      to { box-shadow: 0 0 14px rgba(239, 68, 68, 0.95), inset 0 2px 5px rgba(0, 0, 0, 0.9); }
+    }
+
+    .super-container {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .super-label {
+      font-size: 9px;
+      font-weight: 900;
+      color: var(--super-cyan);
+      letter-spacing: 0.9px;
+      min-width: 34px;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+    }
+
+    .super-slices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      flex: 1;
+      padding-right: 3px;
+    }
+
+    .super-slice {
+      height: 8px;
+      background: #0a101d;
+      border: 1px solid #283652;
+      border-radius: 3px;
+      transform: skewX(-18deg);
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .super-slice.filled {
+      background: linear-gradient(90deg, #0284c7, #00f0ff);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 9px rgba(0, 240, 255, 0.75);
+    }
+
+    .super-slice.filled::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+      transform: translateX(-100%);
+      animation: energySweep 1.8s infinite;
+    }
+
+    @keyframes energySweep {
+      0% { transform: translateX(-100%); }
+      50%, 100% { transform: translateX(150%); }
+    }
+
+    .super-slice.full-glow {
+      background: linear-gradient(90deg, #f59e0b, #fef08a, #f59e0b);
+      border-color: #ffffff;
+      box-shadow: 0 0 12px #fde047;
+      animation: pulseSuper 0.75s infinite alternate;
+    }
+
+    @keyframes pulseSuper {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.35); }
+    }
+
+    /* ================= COMBAT ARENA ================= */
+    .arena {
+      flex: 1;
+      min-height: 145px;
+      background: radial-gradient(ellipse at 50% 50%, rgba(30, 41, 68, 0.92) 0%, rgba(12, 18, 32, 0.96) 72%, rgba(7, 10, 18, 0.99) 100%);
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 8px 6px 6px;
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.9), 0 4px 16px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .arena::before {
+      content: "";
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 1px dashed rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.08);
+      pointer-events: none;
+      animation: arenaSpin 24s linear infinite;
+    }
+
+    @keyframes arenaSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .arena-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 14;
+      transition: opacity 0.12s ease-out;
+    }
+
+    .arena-flash.flash-hit {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(239, 68, 68, 0.25) 60%, transparent 100%);
+      opacity: 1;
+    }
+
+    .arena-flash.flash-super {
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.7) 0%, rgba(245, 158, 11, 0.35) 55%, rgba(0, 240, 255, 0.2) 100%);
+      opacity: 1;
+    }
+
+    .super-cinematic {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      transform: scale(1.4);
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .super-cinematic.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .super-cinematic-bar {
+      width: 100%;
+      padding: 8px 0;
+      text-align: center;
+      background: linear-gradient(90deg, transparent, rgba(234, 179, 8, 0.92), rgba(254, 240, 138, 0.98), rgba(234, 179, 8, 0.92), transparent);
+      color: #090d16;
+      font-size: 18px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2.5px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.9);
+      border-top: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+    }
+
+    .arena-cards {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      position: relative;
+      z-index: 5;
+    }
+
+    .arena-slot {
+      width: 106px;
+      height: 124px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px 6px;
+      position: relative;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
+      border: 2px solid #475569;
+      transform-origin: center center;
+    }
+
+    .arena-slot.empty {
+      background: rgba(10, 15, 28, 0.6);
+      border: 2px dashed #334155;
+      color: #64748b;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.4px;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Interactive "?" Button inside CPU Arena Slot */
+    .cpu-peek-btn {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 4px 2px;
+      border-radius: 10px;
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+
+    .cpu-peek-btn:active {
+      transform: scale(0.92);
+    }
+
+    .cpu-peek-orb {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.22) 60%, rgba(15, 23, 42, 0.9) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #7dd3fc;
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.85);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.28), inset 0 0 8px rgba(168, 85, 247, 0.35);
+      animation: peekPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes peekPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(0, 240, 255, 0.25), inset 0 0 6px rgba(168, 85, 247, 0.3); }
+      50% { box-shadow: 0 0 18px rgba(0, 240, 255, 0.6), inset 0 0 10px rgba(168, 85, 247, 0.55); }
+    }
+
+    .cpu-peek-caption {
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .cpu-peek-badge {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #475569;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .cpu-peek-badge.has-charges {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.28), rgba(168, 85, 247, 0.3));
+      border-color: #22d3ee;
+      color: #67e8f9;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.45);
+    }
+
+    .arena-slot.foreseen {
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.8), 0 0 40px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      border-color: #67e8f9 !important;
+      animation: foreseenAura 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes foreseenAura {
+      from { box-shadow: 0 0 18px rgba(0, 240, 255, 0.65), 0 0 28px rgba(168, 85, 247, 0.35); }
+      to { box-shadow: 0 0 28px rgba(0, 240, 255, 0.95), 0 0 42px rgba(168, 85, 247, 0.65); }
+    }
+
+    .arena-slot.foreseen .slot-owner {
+      background: linear-gradient(90deg, #0891b2, #7e22ce);
+      border-color: #67e8f9;
+      color: #ffffff;
+    }
+
+    .arena-slot.card-red {
+      background: linear-gradient(155deg, #dc2626 0%, #7f1d1d 55%, #3b0808 100%);
+      border-color: #fca5a5;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .arena-slot.card-blue {
+      background: linear-gradient(155deg, #2563eb 0%, #1e3a8a 55%, #0f1b42 100%);
+      border-color: #93c5fd;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .arena-slot.card-amber {
+      background: linear-gradient(155deg, #ea580c 0%, #9a3412 55%, #3d1405 100%);
+      border-color: #fdba74;
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .arena-slot.card-super {
+      background: linear-gradient(155deg, #facc15 0%, #b45309 55%, #451a03 100%);
+      border-color: #fef08a;
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .anim-slam-player { animation: slamFromBottomLeft 0.32s cubic-bezier(0.22, 1.28, 0.36, 1) forwards; }
+    @keyframes slamFromBottomLeft {
+      0% { transform: translate(-40px, 45px) scale(0.7) rotate(-10deg); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .anim-slam-cpu { animation: slamFromTopRight 0.32s cubic-bezier(0.22, 1.28, 0.36, 1) forwards; }
+    @keyframes slamFromTopRight {
+      0% { transform: translate(40px, -45px) scale(0.7) rotate(10deg); opacity: 0; }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .anim-lunge-right { animation: lungeRight 0.42s cubic-bezier(0.22, 1, 0.36, 1); z-index: 9; }
+    @keyframes lungeRight {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(34px) scale(1.1) rotate(4deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    .anim-lunge-left { animation: lungeLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1); z-index: 9; }
+    @keyframes lungeLeft {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(-34px) scale(1.1) rotate(-4deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+
+    .anim-recoil { animation: cardRecoil 0.42s ease-out; }
+    @keyframes cardRecoil {
+      0% { transform: translateX(0); filter: brightness(1); }
+      20% { transform: translateX(8px) rotate(5deg); filter: brightness(2.2) saturate(0.2); }
+      45% { transform: translateX(-8px) rotate(-5deg); filter: brightness(1.4); }
+      70% { transform: translateX(4px) rotate(2deg); }
+      100% { transform: translateX(0); filter: brightness(1); }
+    }
+
+    .anim-clash-left { animation: clashLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes clashLeft {
+      0% { transform: translateX(0); }
+      40% { transform: translateX(20px) scale(1.06); }
+      100% { transform: translateX(0); }
+    }
+
+    .anim-clash-right { animation: clashRight 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes clashRight {
+      0% { transform: translateX(0); }
+      40% { transform: translateX(-20px) scale(1.06); }
+      100% { transform: translateX(0); }
+    }
+
+    .arena-slot .slot-icon {
+      width: 50px;
+      height: 50px;
+      margin-bottom: 5px;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
+    }
+
+    .arena-slot .slot-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.15;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .arena-slot .slot-owner {
+      position: absolute;
+      top: -10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 8.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: #0b1120;
+      border: 1px solid #64748b;
+      color: #e2e8f0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    .vs-badge {
+      font-size: 18px;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--gold);
+      text-shadow: 0 0 12px rgba(255, 215, 0, 0.85), 0 2px 4px #000;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    .result-banner {
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      background: rgba(9, 14, 26, 0.94);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      max-width: 96%;
+      line-height: 1.2;
+      position: relative;
+      z-index: 6;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      transition: all 0.2s;
+    }
+
+    .result-banner.win { border-color: #4ade80; color: #86efac; box-shadow: 0 0 14px rgba(74, 222, 128, 0.35); }
+    .result-banner.lose { border-color: #f87171; color: #fca5a5; box-shadow: 0 0 14px rgba(248, 113, 113, 0.35); }
+    .result-banner.clash { border-color: #facc15; color: #fef08a; box-shadow: 0 0 14px rgba(250, 204, 21, 0.35); }
+    .result-banner.oracle { border-color: #22d3ee; color: #a5f3fc; box-shadow: 0 0 14px rgba(34, 211, 238, 0.45); }
+
+    .floating-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 18;
+    }
+
+    .float-text {
+      position: absolute;
+      font-weight: 900;
+      font-size: 18px;
+      font-style: italic;
+      letter-spacing: 0.5px;
+      -webkit-text-stroke: 1px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.95), 0 0 12px currentColor;
+      animation: floatPopUp 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatPopUp {
+      0% { transform: translateY(8px) scale(0.5); opacity: 0; }
+      20% { transform: translateY(-8px) scale(1.25); opacity: 1; }
+      45% { transform: translateY(-20px) scale(1.05); opacity: 1; }
+      100% { transform: translateY(-54px) scale(0.95); opacity: 0; }
+    }
+
+    /* ================= PLAYER SECTION & 3x3 DECK ================= */
+    .player-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .super-btn-row { display: flex; width: 100%; }
+
+    .super-action-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: linear-gradient(180deg, #1b2436 0%, #0f1624 100%);
+      color: #64748b;
+      font-size: 11.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .super-action-btn.ready {
+      background: linear-gradient(90deg, #d97706, #facc15, #fef08a, #facc15, #d97706);
+      background-size: 200% 100%;
+      color: #090d16;
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      animation: superBtnGlow 1.2s linear infinite;
+    }
+
+    @keyframes superBtnGlow {
+      0% { background-position: 0% 50%; transform: scale(1); }
+      50% { background-position: 100% 50%; transform: scale(1.015); }
+      100% { background-position: 0% 50%; transform: scale(1); }
+    }
+
+    .super-action-btn:active:not(:disabled) { transform: scale(0.97); }
+    .super-action-btn:disabled { opacity: 0.65; pointer-events: none; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .card-btn {
+      position: relative;
+      border-radius: 11px;
+      padding: 6px 4px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      min-height: 68px;
+      color: #fff;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .card-btn::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 45%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+
+    .card-btn::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 5px #fff;
+    }
+
+    .card-btn:active {
+      transform: scale(0.94) translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+      filter: brightness(1.2);
+    }
+
+    .card-btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .card-btn.type-attack { background: linear-gradient(160deg, #ef4444 0%, #991b1b 55%, #450a0a 100%); border-color: #fca5a5; }
+    .card-btn.type-defense { background: linear-gradient(160deg, #3b82f6 0%, #1d4ed8 55%, #172554 100%); border-color: #93c5fd; }
+    .card-btn.type-break { background: linear-gradient(160deg, #f97316 0%, #c2410c 55%, #431407 100%); border-color: #fdba74; }
+
+    .card-btn .card-icon {
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-btn .card-name {
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1.05;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-btn .card-desc {
+      font-size: 7.5px;
+      color: rgba(255, 255, 255, 0.86);
+      line-height: 1.08;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ================= SHARED MODAL SYSTEM ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 14, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 410px;
+      max-height: 88dvh;
+      background: linear-gradient(180deg, #1a2438 0%, #0d1321 100%);
+      border: 2px solid #475569;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.92);
+      overflow-y: auto;
+      overflow-x: hidden;
+      transform: scale(0.92) translateY(12px);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-heading {
+      font-size: 15.5px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modal-close-x {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .modal-close-x:active { transform: scale(0.92); }
+
+    .modal-box.victory-glow {
+      border-color: #facc15;
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.35), 0 18px 44px rgba(0, 0, 0, 0.92);
+    }
+
+    .modal-box.defeat-glow {
+      border-color: #ef4444;
+      box-shadow: 0 0 32px rgba(239, 68, 68, 0.35), 0 18px 44px rgba(0, 0, 0, 0.92);
+    }
+
+    .modal-box.oracle-glow {
+      border-color: #22d3ee;
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.35), 0 18px 44px rgba(0, 0, 0, 0.92);
+    }
+
+    .modal-title {
+      text-align: center;
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-style: italic;
+    }
+
+    .modal-title.victory { color: #fde047; text-shadow: 0 0 16px rgba(250, 204, 21, 0.75); }
+    .modal-title.defeat { color: #f87171; text-shadow: 0 0 16px rgba(248, 113, 113, 0.75); }
+
+    .battle-summary {
+      background: rgba(8, 12, 22, 0.9);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      font-size: 12px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #cbd5e1;
+    }
+
+    .summary-item strong { color: #fff; font-weight: 900; }
+
+    .total-coins-banner {
+      grid-column: span 2;
+      border-top: 1px solid #1e293b;
+      padding-top: 7px;
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    /* Upgrade Modal */
+    .upgrade-wallet-bar {
+      background: rgba(8, 12, 22, 0.9);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 10px;
+      padding: 7px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .upgrade-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .upgrade-item {
+      background: linear-gradient(180deg, #162034 0%, #0f1726 100%);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      position: relative;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+
+    .upgrade-item.oracle-card {
+      background: linear-gradient(180deg, rgba(24, 32, 62, 0.98) 0%, rgba(16, 17, 36, 0.98) 100%);
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .upgrade-item.just-bought {
+      border-color: #4ade80;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.5);
+      transform: scale(1.03);
+    }
+
+    /* Spotlight & Bouncing Pointer when redirected from CPU ? button */
+    .upgrade-item.oracle-spotlight {
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.75), 0 0 12px rgba(250, 204, 21, 0.65);
+      animation: oracleSpotPulse 0.85s ease-in-out infinite alternate;
+      z-index: 4;
+    }
+
+    @keyframes oracleSpotPulse {
+      from {
+        border-color: #22d3ee;
+        box-shadow: 0 0 14px rgba(34, 211, 238, 0.65), 0 0 6px rgba(250, 204, 21, 0.4);
+      }
+      to {
+        border-color: #fde047;
+        box-shadow: 0 0 26px rgba(34, 211, 238, 0.95), 0 0 18px rgba(250, 204, 21, 0.9);
+      }
+    }
+
+    .oracle-pointer-callout {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #06b6d4, #a855f7);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #fef08a;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      z-index: 10;
+      pointer-events: none;
+      animation: pointerBounce 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes pointerBounce {
+      from { transform: translate(-50%, 0px); }
+      to { transform: translate(-50%, -6px); }
+    }
+
+    .upgrade-top { display: flex; align-items: center; gap: 7px; }
+
+    .upgrade-icon-box {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #3b4c6e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .upgrade-icon-box svg { width: 18px; height: 18px; }
+
+    .upgrade-item h4 {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #f8fafc;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .upgrade-lv-badge {
+      display: inline-block;
+      font-size: 8.8px;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .upgrade-item p { font-size: 9.5px; color: #94a3b8; line-height: 1.2; }
+
+    .upgrade-btn {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid #fde047;
+      background: linear-gradient(180deg, #facc15, #d97706);
+      color: #090d16;
+      font-size: 10.5px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .upgrade-btn.oracle-buy-btn {
+      border-color: #67e8f9;
+      background: linear-gradient(180deg, #22d3ee, #7e22ce);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    .upgrade-btn:active:not(:disabled) { transform: scale(0.95); }
+    .upgrade-btn:disabled {
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+      text-shadow: none;
+    }
+
+    /* Oracle Confirm Modal */
+    .oracle-confirm-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 6px 4px;
+    }
+
+    .oracle-hero-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 35% 30%, rgba(34, 211, 238, 0.25), rgba(126, 34, 206, 0.3));
+      border: 1.5px solid #22d3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.4);
+    }
+
+    .oracle-hero-icon svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .oracle-charge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.6);
+      color: #67e8f9;
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    /* Battle Menu & Generic Buttons */
+    .menu-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .menu-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .menu-btn:active { transform: scale(0.97); }
+
+    .menu-btn.primary {
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .menu-btn.oracle-confirm-btn {
+      border: 1.5px solid #67e8f9;
+      background: linear-gradient(90deg, #0891b2, #7e22ce);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.4);
+    }
+
+    .menu-btn.neutral {
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      color: #e2e8f0;
+    }
+
+    .menu-btn.danger {
+      border: 1.5px solid #f87171;
+      background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .menu-btn.danger.confirm-pulse {
+      border-color: #fef08a;
+      background: linear-gradient(180deg, #ef4444, #991b1b);
+      animation: dangerPulse 0.6s infinite alternate;
+    }
+
+    @keyframes dangerPulse {
+      from { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+      to { box-shadow: 0 0 22px rgba(254, 240, 138, 0.95); }
+    }
+
+    .menu-note {
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* Help Modal */
+    .help-section {
+      background: rgba(8, 12, 22, 0.88);
+      border: 1px solid #2b3a55;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .help-section-title {
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #38bdf8;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+    }
+
+    .help-text {
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .help-text strong { color: #f8fafc; }
+
+    .help-move-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .help-move-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #26344f;
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+
+    .help-move-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 3px;
+    }
+    .help-move-icon.attack { background: linear-gradient(155deg, #dc2626, #7f1d1d); border: 1px solid #fca5a5; }
+    .help-move-icon.defense { background: linear-gradient(155deg, #2563eb, #1e3a8a); border: 1px solid #93c5fd; }
+    .help-move-icon.break { background: linear-gradient(155deg, #ea580c, #9a3412); border: 1px solid #fdba74; }
+    .help-move-icon.super { background: linear-gradient(155deg, #eab308, #854d0e); border: 1px solid #fef08a; }
+    .help-move-icon svg { width: 22px; height: 22px; }
+
+    .help-move-body { flex: 1; min-width: 0; }
+
+    .help-move-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+
+    .help-move-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #f8fafc;
+      text-transform: uppercase;
+    }
+
+    .help-cat-badge {
+      font-size: 8.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    .help-cat-badge.attack { background: #dc2626; }
+    .help-cat-badge.defense { background: #2563eb; }
+    .help-cat-badge.break { background: #ea580c; }
+    .help-cat-badge.super { background: #ca8a04; color: #090d16; }
+
+    .help-stat-pill {
+      font-size: 9px;
+      font-weight: 800;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 0 5px;
+      border-radius: 6px;
+    }
+
+    .help-move-desc {
+      font-size: 10.5px;
+      color: #cbd5e1;
+      line-height: 1.32;
+    }
+
+    /* Settings Modal Toggles */
+    .settings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(8, 12, 22, 0.9);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #f8fafc;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .setting-sub {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1.5px solid #475569;
+      background: #1e293b;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease;
+    }
+
+    .toggle-switch.on {
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-color: #7dd3fc;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(24px);
+      background: #ffffff;
+    }
+
+    .next-battle-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9, #38bdf8);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.5);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+    .next-battle-btn:active { transform: scale(0.98); }
+
+    @media (max-height: 670px) {
+      .arena { min-height: 126px; padding: 5px; }
+      .arena-slot { width: 94px; height: 110px; }
+      .arena-slot .slot-icon { width: 42px; height: 42px; }
+      .cpu-peek-orb { width: 38px; height: 38px; font-size: 20px; }
+      .card-btn { min-height: 58px; padding: 4px 3px; }
+      .card-btn .card-icon { width: 24px; height: 24px; }
+      .status-panel { padding: 5px 8px; }
+      .fighter-avatar { width: 32px; height: 32px; }
+      .fighter-avatar svg { width: 22px; height: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Background Embers -->
+  <canvas id="bgEmbersCanvas"></canvas>
+
+  <div class="game-shell" id="gameShell">
+    <!-- TOP HUD BAR -->
+    <div class="top-bar" id="topBar">
+      <button class="coin-pill-btn" id="coinBtn" aria-label="Open Upgrades">
+        <svg class="coin-svg" viewBox="0 0 32 32" fill="none">
+          <defs>
+            <radialGradient id="coinGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fffbeb"/>
+              <stop offset="45%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </radialGradient>
+          </defs>
+          <circle cx="16" cy="16" r="14" fill="url(#coinGrad)" stroke="#fef08a" stroke-width="2"/>
+          <circle cx="16" cy="16" r="10" fill="none" stroke="#92400e" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <path d="M16 9l2.2 4.8L23 14.5l-3.6 3.5.9 5-4.3-2.4-4.3 2.4.9-5L9 14.5l4.8-.7L16 9z" fill="#fffbeb"/>
+        </svg>
+        <span id="coinDisplay">0</span>
+        <span class="coin-up-tag">UP</span>
+      </button>
+
+      <button class="round-badge-btn" id="battleMenuBtn" aria-label="Battle Options">
+        <span id="roundDisplay">Battle #1</span>
+        <span style="font-size:9px; color:#38bdf8;">▾</span>
+      </button>
+
+      <button class="help-pill-btn" id="helpBtn" aria-label="Game Help">
+        <span class="help-q-badge">?</span>
+        <span>HELP</span>
+      </button>
+
+      <button class="settings-btn" id="settingsBtn" aria-label="Open Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- CPU FIGHTER PANEL -->
+    <div class="status-panel enemy-panel">
+      <div class="fighter-avatar cpu-avatar">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 5L9 13v11c0 10 6 17 15 20 9-3 15-10 15-20V13L24 5z" fill="#1e293b" stroke="#f87171" stroke-width="2"/>
+          <path d="M14 19h20l-3 6H17l-3-6z" fill="#ef4444"/>
+          <path d="M17 21h5v2h-5zM26 21h5v2h-5z" fill="#fef08a"/>
+          <path d="M19 31h10l-2 5h-6l-2-5z" fill="#94a3b8"/>
+        </svg>
+      </div>
+      <div class="status-bars-col">
+        <div class="status-header">
+          <div class="fighter-name">
+            <span>COMPUTER</span>
+            <span class="cpu-level" id="cpuLevelLabel">Lv.1</span>
+          </div>
+          <div class="hp-text" id="enemyHpText">100 / 100</div>
+        </div>
+        <div class="hp-bar-outer" id="enemyHpOuter">
+          <div class="hp-bar-trail" id="enemyHpTrail"></div>
+          <div class="hp-bar-fill enemy-hp" id="enemyHpBar"></div>
+        </div>
+        <div class="super-container">
+          <span class="super-label">SUPER</span>
+          <div class="super-slices" id="enemySuperSlices">
+            <div class="super-slice"></div>
+            <div class="super-slice"></div>
+            <div class="super-slice"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMBAT ARENA -->
+    <div class="arena" id="arena">
+      <canvas id="fxCanvas"></canvas>
+      <div class="arena-flash" id="arenaFlash"></div>
+      <div class="super-cinematic" id="superCinematic">
+        <div class="super-cinematic-bar">⚡ SUPER MOVE! ⚡</div>
+      </div>
+
+      <div class="arena-cards">
+        <div class="arena-slot empty" id="playerArenaSlot">
+          <span class="slot-owner">YOU</span>
+          <span>CHOOSE A CARD</span>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="arena-slot empty" id="enemyArenaSlot">
+          <span class="slot-owner">CPU</span>
+        </div>
+      </div>
+
+      <div class="result-banner" id="resultBanner">Choose one of the 9 moves below!</div>
+      <div class="floating-layer" id="floatingLayer"></div>
+    </div>
+
+    <!-- PLAYER SECTION -->
+    <div class="player-section">
+      <div class="status-panel player-panel">
+        <div class="fighter-avatar player-avatar">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M24 5L10 12v12c0 9 6 16 14 19 8-3 14-10 14-19V12L24 5z" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+            <path d="M15 20l9-5 9 5-2 6H17l-2-6z" fill="#00f0ff"/>
+            <path d="M24 15v19" stroke="#e0f2fe" stroke-width="2"/>
+            <path d="M18 30h12" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="status-bars-col">
+          <div class="status-header">
+            <div class="fighter-name"><span>PLAYER</span></div>
+            <div class="hp-text" id="playerHpText">100 / 100</div>
+          </div>
+          <div class="hp-bar-outer" id="playerHpOuter">
+            <div class="hp-bar-trail" id="playerHpTrail"></div>
+            <div class="hp-bar-fill player-hp" id="playerHpBar"></div>
+          </div>
+          <div class="super-container">
+            <span class="super-label">SUPER</span>
+            <div class="super-slices" id="playerSuperSlices">
+              <div class="super-slice"></div>
+              <div class="super-slice"></div>
+              <div class="super-slice"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="super-btn-row">
+        <button class="super-action-btn" id="superMoveBtn" disabled>
+          ⚡ SUPER MOVE (0/3 SLICES)
+        </button>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: UPGRADE MENU (TAP COINS BUTTON, BACKDROP CLOSES) -->
+  <div class="modal-overlay" id="upgradeMenuModal">
+    <div class="modal-box" id="upgradeModalBox">
+      <div class="modal-header-row">
+        <div class="modal-heading">⚡ UPGRADE STATS</div>
+        <button class="modal-close-x" id="closeUpgradeX" aria-label="Close">✕</button>
+      </div>
+
+      <div class="upgrade-wallet-bar">
+        <span>AVAILABLE COINS</span>
+        <span id="upgradeModalCoins">0</span>
+      </div>
+
+      <div class="upgrade-list" id="upgradeList"></div>
+
+      <button class="menu-btn neutral" id="closeUpgradeBtn">BACK TO BATTLE</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: BATTLE OPTIONS (TAP BATTLE #, BACKDROP CLOSES) -->
+  <div class="modal-overlay" id="battleMenuModal">
+    <div class="modal-box">
+      <div class="modal-header-row">
+        <div class="modal-heading">⚔️ BATTLE OPTIONS</div>
+        <button class="modal-close-x" id="closeBattleMenuX" aria-label="Close">✕</button>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-btn primary" id="restartBattleBtn">↻ RESTART BATTLE</button>
+        <p class="menu-note">Starts a fresh match at full HP. All earned coins and upgrades remain.</p>
+
+        <button class="menu-btn neutral" id="closeBattleMenuBtn">RESUME BATTLE</button>
+
+        <div style="border-top: 1px solid #334155; margin: 4px 0;"></div>
+
+        <button class="menu-btn danger" id="resetHistoryBtn">⚠ CLEAR PLAYER HISTORY (FULL RESET)</button>
+        <p class="menu-note">Resets coins, upgrades, Oracle charges, battle number, and CPU level back to Lv.1.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: DETAILED HELP GUIDE (TAP ? HELP, BACKDROP CLOSES) -->
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal-box">
+      <div class="modal-header-row">
+        <div class="modal-heading">📘 COMPLETE GAME GUIDE</div>
+        <button class="modal-close-x" id="closeHelpX" aria-label="Close">✕</button>
+      </div>
+
+      <div id="helpGuideContent" style="display:flex; flex-direction:column; gap:9px;"></div>
+
+      <button class="menu-btn neutral" id="closeHelpBtn">CLOSE GUIDE</button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: SETTINGS MODAL (TAP GEAR ICON, BACKDROP CLOSES) -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box">
+      <div class="modal-header-row">
+        <div class="modal-heading">⚙️ SETTINGS</div>
+        <button class="modal-close-x" id="closeSettingsX" aria-label="Close">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Sound Effects (SFX)</span>
+            <span class="setting-sub" id="soundStatusText">Enabled</span>
+          </div>
+          <button class="toggle-switch on" id="soundToggleSwitch" role="switch" aria-checked="true" aria-label="Toggle Sound Effects"></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Vibration / Haptics</span>
+            <span class="setting-sub" id="vibrationStatusText">Enabled</span>
+          </div>
+          <button class="toggle-switch on" id="vibrationToggleSwitch" role="switch" aria-checked="true" aria-label="Toggle Vibration"></button>
+        </div>
+      </div>
+
+      <button class="menu-btn neutral" id="closeSettingsBtn">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- MODAL 5: ORACLE VISION CONFIRMATION (TAP CPU ? BUTTON, BACKDROP CLOSES) -->
+  <div class="modal-overlay" id="oracleConfirmModal">
+    <div class="modal-box oracle-glow">
+      <div class="modal-header-row">
+        <div class="modal-heading">👁️ USE ORACLE VISION?</div>
+        <button class="modal-close-x" id="closeOracleX" aria-label="Close">✕</button>
+      </div>
+
+      <div class="oracle-confirm-hero">
+        <div class="oracle-hero-icon" id="oracleConfirmIcon"></div>
+        <p class="help-text" style="text-align:center;">
+          Spend <strong>1 Oracle Vision</strong> charge to foresee the CPU's exact move for this turn?
+        </p>
+        <div class="oracle-charge-pill" id="oracleConfirmCharges">Available: 0</div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-btn oracle-confirm-btn" id="confirmOracleBtn">👁️ FORESEE MOVE (-1)</button>
+        <button class="menu-btn neutral" id="cancelOracleBtn">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: END OF BATTLE MODAL (BACKDROP DOES NOT CLOSE) -->
+  <div class="modal-overlay" id="endBattleModal">
+    <div class="modal-box" id="endModalBox">
+      <div class="modal-title" id="modalTitle">VICTORY!</div>
+
+      <div class="battle-summary">
+        <div class="summary-item"><span>Damage Dealt:</span> <strong id="sumDamage">0</strong></div>
+        <div class="summary-item"><span>HP Remaining:</span> <strong id="sumHp">0</strong></div>
+        <div class="summary-item"><span>Supers Used:</span> <strong id="sumSupers">0</strong></div>
+        <div class="summary-item"><span>Battle Bonus:</span> <strong id="sumCoins" style="color:#4ade80;">+0</strong></div>
+        <div class="total-coins-banner">
+          <span>TOTAL COINS</span>
+          <span id="sumTotalCoins">0</span>
+        </div>
+      </div>
+
+      <button class="next-battle-btn" id="nextBattleBtn">NEXT BATTLE</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. CUSTOM MULTI-LAYERED SVG ICONS
+         ========================================================================= */
+      const SVG_ICONS = {
+        charging: `<svg viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="chgFist" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff1f2"/><stop offset="100%" stop-color="#fda4af"/>
+            </linearGradient>
+            <linearGradient id="chgBolt" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#00f0ff"/>
+            </linearGradient>
+          </defs>
+          <path d="M15 27c0-3 2-5 5-5h21a4 4 0 014 4v9c0 8-6 14-14 14h-5c-7 0-11-5-11-12V27z" fill="url(#chgFist)" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="20" y="12" width="6.5" height="11" rx="3" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <rect x="28" y="10" width="6.5" height="13" rx="3" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <rect x="36" y="12" width="6.5" height="11" rx="3" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <path d="M46 18L35 35h9l-5 19 16-23h-9l6-13h-6z" fill="url(#chgBolt)" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`,
+        fast: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M8 46L26 28M12 54L34 32M6 34L18 22" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M24 18c0-3 2-5 5-5h19a4 4 0 014 4v10c0 8-6 13-13 13h-5c-6 0-10-4-10-10V18z" fill="#fff" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="28" y="8" width="6" height="9" rx="2.5" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <rect x="36" y="6" width="6" height="11" rx="2.5" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <rect x="44" y="8" width="6" height="9" rx="2.5" fill="#fff" stroke="#7f1d1d" stroke-width="1.5"/>
+          <path d="M22 44l14-6 16 4-14 8-16-6z" fill="#fca5a5" opacity="0.85"/>
+        </svg>`,
+        strong: `<svg viewBox="0 0 64 64" fill="none">
+          <ellipse cx="32" cy="52" rx="24" ry="6" stroke="#fef08a" stroke-width="2.5" opacity="0.85"/>
+          <ellipse cx="32" cy="52" rx="14" ry="3.5" fill="#fef08a" opacity="0.6"/>
+          <path d="M32 6L12 22h8v7h24v-7h8L32 6z" fill="#fef08a" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M18 31c0-2.5 2-4.5 4.5-4.5h19a4.5 4.5 0 014.5 4.5v8c0 7-5.5 12-12.5 12h-3C23.5 51 18 46 18 39v-8z" fill="#fff" stroke="#7f1d1d" stroke-width="2.2"/>
+          <path d="M24 33v12M32 33v12M40 33v12" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`,
+        counter: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M28 8L10 15v14c0 12 7 21 18 26V8z" fill="#e0f2fe" stroke="#1e3a8a" stroke-width="2"/>
+          <path d="M28 14L15 19v10c0 8 5 14 13 18V14z" fill="#3b82f6"/>
+          <path d="M22 36c8-12 18-16 28-14l-5-7 13 7-9 12-1-8c-8 0-15 4-21 13l-5-3z" fill="#fef08a" stroke="#1e3a8a" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>`,
+        taunt: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M14 14h32a6 6 0 016 6v14a6 6 0 01-6 6H28l-10 10v-10h-4a6 6 0 01-6-6V20a6 6 0 016-6z" fill="#fff" stroke="#1e3a8a" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M22 22v10M22 35v2" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+          <path d="M32 20v12M32 35v2" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+          <path d="M42 22v10M42 35v2" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+          <path d="M48 8l6-3M54 16l6 1M52 25l5 4" stroke="#00f0ff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+        block: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M32 7L12 15v15c0 13 8 22 20 27 12-5 20-14 20-27V15L32 7z" fill="#e0f2fe" stroke="#1e3a8a" stroke-width="2.2"/>
+          <path d="M32 14L18 20v10c0 9 5.5 16 14 20 8.5-4 14-11 14-20V20L32 14z" fill="#2563eb"/>
+          <polygon points="32,20 40,25 40,35 32,40 24,35 24,25" fill="#00f0ff" stroke="#fff" stroke-width="1.8"/>
+          <path d="M8 22c-3 6-3 14 0 20M56 22c3 6 3 14 0 20" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+        health_break: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M30 8L12 16v14c0 11 7 20 17 25l3-10-5-7 6-8-5-7 2-15z" fill="#ffedd5" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M36 9l16 7v14c0 11-7 20-17 25l4-10-6-7 6-8-5-7 2-14z" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M28 22h8v8h8v8h-8v8h-8v-8h-8v-8h8v-8z" fill="#22c55e" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`,
+        damage_break: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M29 9L11 17v13c0 11 7 20 17 25l3-11-5-7 6-8-5-7 2-13z" fill="#ffedd5" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M37 9l16 8v13c0 11-7 20-17 25l4-11-6-7 6-8-5-7 2-13z" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M44 8L20 34h12L18 56l28-28H34L44 8z" fill="#fef08a" stroke="#dc2626" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`,
+        fifty: `<svg viewBox="0 0 64 64" fill="none">
+          <path d="M30 8L12 16v14c0 11 7 20 17 25l2-12-4-7 5-8-4-7 2-13z" fill="#ffedd5" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M36 8l16 8v14c0 11-7 20-17 25l3-12-5-7 5-8-4-7 2-13z" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+          <path d="M18 26h5v5h5v5h-5v5h-5v-5h-5v-5h5v-5z" fill="#22c55e" stroke="#fff" stroke-width="1.6"/>
+          <path d="M45 22l-8 12h6l-4 11 11-14h-6l1-9z" fill="#ef4444" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>`,
+        super: `<svg viewBox="0 0 64 64" fill="none">
+          <polygon points="32,3 39,20 58,18 44,32 56,48 38,44 32,61 26,44 8,48 20,32 6,18 25,20" fill="#fef08a" stroke="#b45309" stroke-width="2"/>
+          <path d="M36 14L20 35h11l-4 16 17-22H33l3-15z" fill="#fff" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`
+      };
+
+      const UPGRADE_ICONS = {
+        hp: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.7-9.5-9.2C1 8.4 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5 20.8 5 23 8.4 21.5 11.8 19.5 16.3 12 21 12 21z" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.5"/></svg>`,
+        atk: `<svg viewBox="0 0 24 24" fill="none"><path d="M14.5 3L21 9.5l-9.5 9.5H5v-6.5L14.5 3z" fill="#ef4444" stroke="#fecaca" stroke-width="1.5"/><path d="M12 6l6 6" stroke="#fff" stroke-width="1.5"/></svg>`,
+        heal: `<svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="18" rx="1.5" fill="#4ade80"/><rect x="3" y="9" width="18" height="6" rx="1.5" fill="#4ade80"/></svg>`,
+        super: `<svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-2 8 11-13h-7l0-7z" fill="#facc15" stroke="#fef08a" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+        coin: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#facc15" stroke="#fef08a" stroke-width="1.8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#78350f">$</text></svg>`,
+        oracle: `<svg viewBox="0 0 32 32" fill="none">
+          <defs>
+            <radialGradient id="oracleIris" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="45%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#7e22ce"/>
+            </radialGradient>
+          </defs>
+          <path d="M3 16c3.2-5.8 8-8.8 13-8.8s9.8 3 13 8.8c-3.2 5.8-8 8.8-13 8.8S6.2 21.8 3 16z" fill="#0f172a" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="16" cy="16" r="6" fill="url(#oracleIris)" stroke="#c084fc" stroke-width="1.5"/>
+          <circle cx="16" cy="16" r="2.2" fill="#090d16"/>
+          <circle cx="17.5" cy="14.5" r="1" fill="#ffffff"/>
+          <path d="M16 2v3M16 27v3M2 16h3M27 16h3" stroke="#a855f7" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`
+      };
+
+      /* =========================================================================
+         2. SAVE SYSTEM, SETTINGS & SAFE AUDIO / HAPTICS
+         ========================================================================= */
+      const SAVE_KEY = 'injustice_card_clash_save';
+      const DEFAULT_SAVE = {
+        coins: 0,
+        round: 1,
+        cpuLevel: 1,
+        oracleCharges: 0,
+        upgrades: { hp: 0, atk: 0, heal: 0, super: 0, coin: 0 },
+        settings: { sound: true, vibration: true }
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              ...DEFAULT_SAVE,
+              ...parsed,
+              cpuLevel: parsed.cpuLevel || 1,
+              round: parsed.round || 1,
+              coins: typeof parsed.coins === 'number' ? parsed.coins : 0,
+              oracleCharges: typeof parsed.oracleCharges === 'number' ? parsed.oracleCharges : 0,
+              upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) },
+              settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) }
+            };
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+      }
+
+      let save = loadSave();
+      let playerHistory = [];
+
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        } catch (e) {}
+      }
+
+      function getOracleCost() {
+        return 220 + (Math.max(1, save.cpuLevel) - 1) * 50;
+      }
+
+      const SoundFX = (function () {
+        let ctx = null;
+
+        function ensureCtx() {
+          try {
+            if (!ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) ctx = new AudioCtx();
+            }
+            if (ctx && ctx.state === 'suspended') {
+              ctx.resume().catch(function () {});
+            }
+          } catch (e) {
+            ctx = null;
+          }
+        }
+
+        function isEnabled() {
+          return !(save && save.settings && save.settings.sound === false);
+        }
+
+        function playTone(type, freqStart, freqEnd, duration, vol, delay) {
+          if (!isEnabled()) return;
+          try {
+            ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime + (delay || 0);
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+            }
+            gain.gain.setValueAtTime(vol || 0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (e) {}
+        }
+
+        function playNoise(duration, vol, filterFreq, delay) {
+          if (!isEnabled()) return;
+          try {
+            ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime + (delay || 0);
+            const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(filterFreq || 900, now);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(vol || 0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            noise.start(now);
+          } catch (e) {}
+        }
+
+        return {
+          tap: function () { playTone('triangle', 520, 320, 0.06, 0.1, 0); },
+          coin: function () {
+            playTone('sine', 1046, 1318, 0.08, 0.09, 0);
+            playTone('sine', 1318, 1568, 0.1, 0.09, 0.06);
+          },
+          oracle: function () {
+            playTone('sine', 440, 880, 0.22, 0.14, 0);
+            playTone('triangle', 660, 1320, 0.28, 0.12, 0.08);
+            playTone('sine', 990, 1480, 0.24, 0.1, 0.16);
+          },
+          hit: function () {
+            playTone('sawtooth', 160, 42, 0.18, 0.22, 0);
+            playNoise(0.14, 0.22, 1100, 0);
+          },
+          fast: function () {
+            playTone('sine', 750, 220, 0.12, 0.15, 0);
+            playNoise(0.09, 0.14, 2400, 0);
+          },
+          block: function () {
+            playTone('square', 680, 920, 0.14, 0.12, 0);
+            playTone('triangle', 1200, 880, 0.18, 0.12, 0.03);
+          },
+          breakShield: function () {
+            playNoise(0.22, 0.25, 2200, 0);
+            playTone('sawtooth', 420, 110, 0.22, 0.18, 0);
+          },
+          heal: function () {
+            playTone('sine', 523, 659, 0.14, 0.12, 0);
+            playTone('sine', 659, 880, 0.18, 0.12, 0.09);
+          },
+          superCharge: function () { playTone('sine', 340, 860, 0.24, 0.13, 0); },
+          superBoom: function () {
+            playTone('sawtooth', 220, 35, 0.52, 0.28, 0);
+            playTone('square', 480, 90, 0.35, 0.15, 0.05);
+            playNoise(0.45, 0.3, 1400, 0);
+          },
+          upgrade: function () {
+            playTone('triangle', 660, 880, 0.1, 0.14, 0);
+            playTone('triangle', 880, 1320, 0.18, 0.15, 0.08);
+          },
+          victory: function () {
+            playTone('triangle', 523, 523, 0.14, 0.16, 0);
+            playTone('triangle', 659, 659, 0.14, 0.16, 0.12);
+            playTone('triangle', 784, 784, 0.16, 0.16, 0.24);
+            playTone('triangle', 1046, 1046, 0.38, 0.18, 0.38);
+          },
+          defeat: function () {
+            playTone('sawtooth', 260, 180, 0.22, 0.16, 0);
+            playTone('sawtooth', 180, 110, 0.28, 0.16, 0.18);
+            playTone('sawtooth', 110, 55, 0.45, 0.2, 0.38);
+          }
+        };
+      })();
+
+      function vibratePattern(pattern) {
+        if (save && save.settings && save.settings.vibration === false) return;
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (e) {}
+      }
+
+      /* =========================================================================
+         3. 60FPS CANVAS PARTICLE & EMBER SYSTEM
+         ========================================================================= */
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      const arenaEl = document.getElementById('arena');
+      const bgCanvas = document.getElementById('bgEmbersCanvas');
+      const bgCtx = bgCanvas.getContext('2d');
+
+      let particles = [];
+      let shockwaves = [];
+      let embers = [];
+
+      function resizeCanvases() {
+        const rect = arenaEl.getBoundingClientRect();
+        fxCanvas.width = Math.max(1, Math.floor(rect.width));
+        fxCanvas.height = Math.max(1, Math.floor(rect.height));
+
+        bgCanvas.width = Math.max(1, window.innerWidth);
+        bgCanvas.height = Math.max(1, window.innerHeight);
+
+        if (embers.length === 0) {
+          for (let i = 0; i < 24; i++) {
+            embers.push({
+              x: Math.random() * bgCanvas.width,
+              y: Math.random() * bgCanvas.height,
+              r: 1 + Math.random() * 2,
+              vy: -0.25 - Math.random() * 0.55,
+              vx: (Math.random() - 0.5) * 0.3,
+              alpha: 0.15 + Math.random() * 0.4,
+              color: Math.random() > 0.5 ? '#38bdf8' : '#f59e0b'
+            });
+          }
+        }
+      }
+
+      function spawnBurst(xPct, yPct, color, count, speed, shape) {
+        const cx = fxCanvas.width * xPct;
+        const cy = fxCanvas.height * yPct;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = (0.4 + Math.random() * 0.9) * speed;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            size: 2.5 + Math.random() * 3.5,
+            color: color,
+            life: 1,
+            decay: 0.025 + Math.random() * 0.025,
+            shape: shape || 'spark'
+          });
+        }
+      }
+
+      function spawnRisingOrbs(xPct, yPct, color, count) {
+        const cx = fxCanvas.width * xPct;
+        const cy = fxCanvas.height * yPct;
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: cx + (Math.random() - 0.5) * 60,
+            y: cy + (Math.random() - 0.5) * 30,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: -1.5 - Math.random() * 2.2,
+            size: 3 + Math.random() * 3.5,
+            color: color,
+            life: 1,
+            decay: 0.02 + Math.random() * 0.015,
+            shape: 'orb'
+          });
+        }
+      }
+
+      function spawnShockwave(xPct, yPct, color, maxRadius) {
+        shockwaves.push({
+          x: fxCanvas.width * xPct,
+          y: fxCanvas.height * yPct,
+          r: 8,
+          maxR: maxRadius || 75,
+          color: color,
+          life: 1
+        });
+      }
+
+      function triggerSuperExplosion() {
+        spawnShockwave(0.5, 0.45, '#fef08a', 150);
+        spawnShockwave(0.5, 0.45, '#00f0ff', 110);
+        spawnBurst(0.5, 0.45, '#facc15', 38, 7.5, 'spark');
+        spawnBurst(0.5, 0.45, '#00f0ff', 24, 6.0, 'shard');
+      }
+
+      function animateCanvases() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.r += (s.maxR - s.r) * 0.16;
+          s.life -= 0.045;
+          if (s.life <= 0) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = s.life;
+          fxCtx.strokeStyle = s.color;
+          fxCtx.lineWidth = 3 * s.life;
+          fxCtx.beginPath();
+          fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.shape === 'shard') p.vy += 0.12;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = p.life;
+          fxCtx.fillStyle = p.color;
+          if (p.shape === 'shard') {
+            fxCtx.translate(p.x, p.y);
+            fxCtx.rotate(p.life * 6);
+            fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.4);
+          } else {
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+          fxCtx.restore();
+        }
+
+        bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        for (let i = 0; i < embers.length; i++) {
+          const e = embers[i];
+          e.y += e.vy;
+          e.x += e.vx;
+          if (e.y < -10) {
+            e.y = bgCanvas.height + 10;
+            e.x = Math.random() * bgCanvas.width;
+          }
+          bgCtx.globalAlpha = e.alpha;
+          bgCtx.fillStyle = e.color;
+          bgCtx.beginPath();
+          bgCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+        bgCtx.globalAlpha = 1;
+        requestAnimationFrame(animateCanvases);
+      }
+
+      /* =========================================================================
+         4. CARDS, STATS & BATTLE STATE
+         ========================================================================= */
+      const CARDS = [
+        { id: 'charging', name: 'Charging Attack', type: 'attack', desc: 'Gain Super on each hit', icon: SVG_ICONS.charging, baseDmg: 11, baseHeal: 0, superGain: 1, isBlock: false, isCounter: false, isFast: false, isCharging: true },
+        { id: 'fast', name: 'Fast Attack', type: 'attack', desc: 'Be first to land a hit', icon: SVG_ICONS.fast, baseDmg: 9, baseHeal: 0, superGain: 0, isBlock: false, isCounter: false, isFast: true, isCharging: false },
+        { id: 'strong', name: 'Strong Attack', type: 'attack', desc: 'Hit for the most damage', icon: SVG_ICONS.strong, baseDmg: 18, baseHeal: 0, superGain: 0, isBlock: false, isCounter: false, isFast: false, isCharging: false },
+        { id: 'counter', name: 'Counter Block', type: 'defense', desc: 'Strike back on each block', icon: SVG_ICONS.counter, baseDmg: 10, baseHeal: 0, superGain: 1, isBlock: true, isCounter: true, isFast: false, isCharging: false },
+        { id: 'taunt', name: 'Taunt', type: 'defense', desc: 'Gain more super bars', icon: SVG_ICONS.taunt, baseDmg: 0, baseHeal: 0, superGain: 2, isBlock: false, isCounter: false, isFast: false, isCharging: false },
+        { id: 'block', name: 'Block', type: 'defense', desc: 'Stops an attack & gain Super', icon: SVG_ICONS.block, baseDmg: 0, baseHeal: 0, superGain: 1, isBlock: true, isCounter: false, isFast: false, isCharging: false },
+        { id: 'health_break', name: 'Health Break', type: 'break', desc: 'Gain a boost in health', icon: SVG_ICONS.health_break, baseDmg: 0, baseHeal: 19, superGain: 0, isBlock: false, isCounter: false, isFast: false, isCharging: false },
+        { id: 'damage_break', name: 'Damage Break', type: 'break', desc: 'Break with the most damage', icon: SVG_ICONS.damage_break, baseDmg: 16, baseHeal: 0, superGain: 0, isBlock: false, isCounter: false, isFast: false, isCharging: false },
+        { id: 'fifty', name: '50/50', type: 'break', desc: 'Gain health and deal damage', icon: SVG_ICONS.fifty, baseDmg: 9, baseHeal: 10, superGain: 0, isBlock: false, isCounter: false, isFast: false, isCharging: false }
+      ];
+
+      const RPS_BEATS = { attack: 'break', break: 'defense', defense: 'attack' };
+
+      const UPGRADE_DEFS = [
+        { key: 'hp', title: 'Max Health', desc: '+15 Max HP (+15 HP now)', baseCost: 80, scaling: 60, effectText: function (lv) { return 'Lv.' + lv + ' (+' + (lv * 15) + ' HP)'; } },
+        { key: 'atk', title: 'Attack Power', desc: '+10% Card Damage per level', baseCost: 90, scaling: 65, effectText: function (lv) { return 'Lv.' + lv + ' (+' + (lv * 10) + '% DMG)'; } },
+        { key: 'heal', title: 'Healing Boost', desc: '+10% Health Recovery per level', baseCost: 75, scaling: 55, effectText: function (lv) { return 'Lv.' + lv + ' (+' + (lv * 10) + '% HEAL)'; } },
+        { key: 'super', title: 'Super Overdrive', desc: '+15% Super DMG (+1 bar at Lv.2)', baseCost: 100, scaling: 70, effectText: function (lv) { return 'Lv.' + lv + ' (+' + (lv * 15) + '% SUPER)'; } },
+        { key: 'coin', title: 'Coin Collector', desc: '+15% Coins from every action', baseCost: 110, scaling: 80, effectText: function (lv) { return 'Lv.' + lv + ' (+' + (lv * 15) + '% COINS)'; } }
+      ];
+
+      function getPlayerStats() {
+        const u = save.upgrades;
+        return {
+          maxHp: 100 + u.hp * 15,
+          atkMult: 1 + u.atk * 0.10,
+          healMult: 1 + u.heal * 0.10,
+          superMult: 1 + u.super * 0.15,
+          startSuper: u.super >= 2 ? 1 : 0,
+          coinMult: 1 + u.coin * 0.15
+        };
+      }
+
+      function getEnemyStats() {
+        const lv = Math.max(0, save.cpuLevel - 1);
+        return {
+          level: save.cpuLevel,
+          maxHp: Math.round(100 + lv * 18),
+          atkMult: 1 + lv * 0.10,
+          healMult: 1 + lv * 0.10,
+          superMult: 1 + lv * 0.14
+        };
+      }
+
+      const state = {
+        playerHp: 100,
+        playerMaxHp: 100,
+        playerSuper: 0,
+        enemyHp: 100,
+        enemyMaxHp: 100,
+        enemySuper: 0,
+        locked: false,
+        damageDealt: 0,
+        supersUsed: 0,
+        foreseenEnemyCard: null,
+        playerStats: getPlayerStats(),
+        enemyStats: getEnemyStats()
+      };
+
+      /* =========================================================================
+         5. DOM REFERENCES & MODAL CONTROLLERS
+         ========================================================================= */
+      const gameShell = document.getElementById('gameShell');
+      const topBar = document.getElementById('topBar');
+      const coinBtn = document.getElementById('coinBtn');
+      const battleMenuBtn = document.getElementById('battleMenuBtn');
+      const helpBtn = document.getElementById('helpBtn');
+      const settingsBtn = document.getElementById('settingsBtn');
+
+      const cardsGrid = document.getElementById('cardsGrid');
+      const playerArenaSlot = document.getElementById('playerArenaSlot');
+      const enemyArenaSlot = document.getElementById('enemyArenaSlot');
+      const resultBanner = document.getElementById('resultBanner');
+      const floatingLayer = document.getElementById('floatingLayer');
+      const superMoveBtn = document.getElementById('superMoveBtn');
+      const arenaFlash = document.getElementById('arenaFlash');
+      const superCinematic = document.getElementById('superCinematic');
+
+      const upgradeMenuModal = document.getElementById('upgradeMenuModal');
+      const battleMenuModal = document.getElementById('battleMenuModal');
+      const helpModal = document.getElementById('helpModal');
+      const settingsModal = document.getElementById('settingsModal');
+      const oracleConfirmModal = document.getElementById('oracleConfirmModal');
+      const endBattleModal = document.getElementById('endBattleModal');
+      const endModalBox = document.getElementById('endModalBox');
+      const resetHistoryBtn = document.getElementById('resetHistoryBtn');
+
+      const soundToggleSwitch = document.getElementById('soundToggleSwitch');
+      const vibrationToggleSwitch = document.getElementById('vibrationToggleSwitch');
+      const soundStatusText = document.getElementById('soundStatusText');
+      const vibrationStatusText = document.getElementById('vibrationStatusText');
+
+      document.getElementById('oracleConfirmIcon').innerHTML = UPGRADE_ICONS.oracle;
+
+      let resetConfirmPending = false;
+      let oracleSpotlightActive = false;
+
+      function resetConfirmState() {
+        resetConfirmPending = false;
+        resetHistoryBtn.classList.remove('confirm-pulse');
+        resetHistoryBtn.textContent = '⚠ CLEAR PLAYER HISTORY (FULL RESET)';
+      }
+
+      function openUpgradeModal(highlightOracle) {
+        SoundFX.tap();
+        oracleSpotlightActive = !!highlightOracle;
+        renderUpgradeMenu(null);
+        upgradeMenuModal.classList.add('active');
+        if (oracleSpotlightActive) {
+          setTimeout(function () {
+            const oracleCardEl = document.getElementById('oracleUpgradeCard');
+            if (oracleCardEl && typeof oracleCardEl.scrollIntoView === 'function') {
+              oracleCardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 90);
+        }
+      }
+
+      function closeUpgradeModal() {
+        oracleSpotlightActive = false;
+        upgradeMenuModal.classList.remove('active');
+      }
+
+      function openBattleMenuModal() {
+        SoundFX.tap();
+        resetConfirmState();
+        battleMenuModal.classList.add('active');
+      }
+      function closeBattleMenuModal() {
+        battleMenuModal.classList.remove('active');
+        resetConfirmState();
+      }
+
+      function openHelpModal() {
+        SoundFX.tap();
+        helpModal.classList.add('active');
+      }
+      function closeHelpModal() { helpModal.classList.remove('active'); }
+
+      function syncSettingsUI() {
+        const soundOn = save.settings.sound !== false;
+        const vibOn = save.settings.vibration !== false;
+
+        soundToggleSwitch.classList.toggle('on', soundOn);
+        soundToggleSwitch.setAttribute('aria-checked', String(soundOn));
+        soundStatusText.textContent = soundOn ? 'Enabled' : 'Muted';
+
+        vibrationToggleSwitch.classList.toggle('on', vibOn);
+        vibrationToggleSwitch.setAttribute('aria-checked', String(vibOn));
+        vibrationStatusText.textContent = vibOn ? 'Enabled' : 'Disabled';
+      }
+
+      function openSettingsModal() {
+        SoundFX.tap();
+        syncSettingsUI();
+        settingsModal.classList.add('active');
+      }
+      function closeSettingsModal() { settingsModal.classList.remove('active'); }
+
+      function openOracleConfirmModal() {
+        SoundFX.tap();
+        document.getElementById('oracleConfirmCharges').textContent = 'Available: ' + save.oracleCharges;
+        oracleConfirmModal.classList.add('active');
+      }
+      function closeOracleConfirmModal() { oracleConfirmModal.classList.remove('active'); }
+
+      // Backdrop clicks close all modals EXCEPT End of Battle
+      upgradeMenuModal.addEventListener('click', function (e) { if (e.target === upgradeMenuModal) closeUpgradeModal(); });
+      battleMenuModal.addEventListener('click', function (e) { if (e.target === battleMenuModal) closeBattleMenuModal(); });
+      helpModal.addEventListener('click', function (e) { if (e.target === helpModal) closeHelpModal(); });
+      settingsModal.addEventListener('click', function (e) { if (e.target === settingsModal) closeSettingsModal(); });
+      oracleConfirmModal.addEventListener('click', function (e) { if (e.target === oracleConfirmModal) closeOracleConfirmModal(); });
+
+      // Top HUD buttons
+      coinBtn.addEventListener('click', function () { openUpgradeModal(false); });
+      battleMenuBtn.addEventListener('click', openBattleMenuModal);
+      helpBtn.addEventListener('click', openHelpModal);
+      settingsBtn.addEventListener('click', openSettingsModal);
+
+      // Modal close buttons
+      document.getElementById('closeUpgradeX').addEventListener('click', closeUpgradeModal);
+      document.getElementById('closeUpgradeBtn').addEventListener('click', closeUpgradeModal);
+      document.getElementById('closeBattleMenuX').addEventListener('click', closeBattleMenuModal);
+      document.getElementById('closeBattleMenuBtn').addEventListener('click', closeBattleMenuModal);
+      document.getElementById('closeHelpX').addEventListener('click', closeHelpModal);
+      document.getElementById('closeHelpBtn').addEventListener('click', closeHelpModal);
+      document.getElementById('closeSettingsX').addEventListener('click', closeSettingsModal);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('closeOracleX').addEventListener('click', closeOracleConfirmModal);
+      document.getElementById('cancelOracleBtn').addEventListener('click', closeOracleConfirmModal);
+
+      // Confirm Oracle Vision usage
+      document.getElementById('confirmOracleBtn').addEventListener('click', function () {
+        if (state.locked || state.foreseenEnemyCard || save.oracleCharges <= 0 || state.playerHp <= 0 || state.enemyHp <= 0) {
+          closeOracleConfirmModal();
+          return;
+        }
+        save.oracleCharges -= 1;
+        persistSave();
+        closeOracleConfirmModal();
+
+        // Fairly compute CPU's move before the player picks
+        state.foreseenEnemyCard = chooseComputerCard();
+        renderArenaCard(enemyArenaSlot, state.foreseenEnemyCard, 'CPU • FORESEEN', 'anim-slam-cpu', true);
+
+        spawnShockwave(0.72, 0.45, '#00f0ff', 78);
+        spawnBurst(0.72, 0.45, '#a855f7', 22, 4.8, 'spark');
+        spawnRisingOrbs(0.72, 0.52, '#22d3ee', 12);
+        SoundFX.oracle();
+        vibratePattern([20, 30, 40]);
+
+        resultBanner.className = 'result-banner oracle';
+        resultBanner.textContent = '👁️ FORESEEN! CPU will play ' + state.foreseenEnemyCard.name + ' — pick your counter!';
+        updateBars();
+      });
+
+      // Delegated click handler for interactive "?" button on CPU arena card
+      enemyArenaSlot.addEventListener('click', function (e) {
+        const peekBtn = e.target.closest('#cpuPeekBtn');
+        if (!peekBtn) return;
+        if (state.locked || state.foreseenEnemyCard || state.playerHp <= 0 || state.enemyHp <= 0) return;
+
+        if (save.oracleCharges > 0) {
+          openOracleConfirmModal();
+        } else {
+          vibratePattern(18);
+          openUpgradeModal(true);
+        }
+      });
+
+      // Settings switches
+      soundToggleSwitch.addEventListener('click', function () {
+        save.settings.sound = !(save.settings.sound !== false);
+        persistSave();
+        syncSettingsUI();
+        if (save.settings.sound) SoundFX.tap();
+      });
+
+      vibrationToggleSwitch.addEventListener('click', function () {
+        save.settings.vibration = !(save.settings.vibration !== false);
+        persistSave();
+        syncSettingsUI();
+        SoundFX.tap();
+        if (save.settings.vibration) vibratePattern(24);
+      });
+
+      // Restart Battle
+      document.getElementById('restartBattleBtn').addEventListener('click', function () {
+        SoundFX.tap();
+        closeBattleMenuModal();
+        startNewBattle();
+      });
+
+      // 2-Step Full Reset
+      resetHistoryBtn.addEventListener('click', function () {
+        if (!resetConfirmPending) {
+          resetConfirmPending = true;
+          SoundFX.tap();
+          vibratePattern([25, 25]);
+          resetHistoryBtn.classList.add('confirm-pulse');
+          resetHistoryBtn.textContent = 'TAP AGAIN TO CONFIRM RESET';
+        } else {
+          const keptSettings = { ...save.settings };
+          save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+          save.settings = keptSettings;
+          playerHistory = [];
+          persistSave();
+          SoundFX.defeat();
+          vibratePattern([50, 40, 80]);
+          closeBattleMenuModal();
+          startNewBattle();
+        }
+      });
+
+      /* =========================================================================
+         6. UI RENDERING & VISUAL FX HELPERS
+         ========================================================================= */
+      function awardLiveCoins(amount) {
+        if (amount <= 0) return;
+        save.coins += amount;
+        persistSave();
+
+        coinBtn.classList.remove('coin-pop');
+        void coinBtn.offsetWidth;
+        coinBtn.classList.add('coin-pop');
+
+        const pop = document.createElement('div');
+        pop.className = 'hud-coin-float';
+        pop.textContent = '+' + amount + ' 🪙';
+        topBar.appendChild(pop);
+        setTimeout(function () { pop.remove(); }, 1000);
+
+        SoundFX.coin();
+        updateBars();
+      }
+
+      function triggerScreenShake(heavy) {
+        gameShell.classList.remove('shake-light', 'shake-heavy');
+        void gameShell.offsetWidth;
+        gameShell.classList.add(heavy ? 'shake-heavy' : 'shake-light');
+      }
+
+      function triggerArenaFlash(isSuper) {
+        arenaFlash.className = 'arena-flash ' + (isSuper ? 'flash-super' : 'flash-hit');
+        setTimeout(function () { arenaFlash.className = 'arena-flash'; }, isSuper ? 320 : 160);
+      }
+
+      function showSuperCinematic() {
+        superCinematic.classList.add('active');
+        setTimeout(function () { superCinematic.classList.remove('active'); }, 680);
+      }
+
+      function spawnFloatText(side, text, color, offsetY) {
+        const el = document.createElement('div');
+        el.className = 'float-text';
+        el.textContent = text;
+        el.style.color = color;
+        if (side === 'player') {
+          el.style.left = '14%';
+          el.style.bottom = (36 + (offsetY || 0)) + '%';
+        } else {
+          el.style.right = '14%';
+          el.style.bottom = (36 + (offsetY || 0)) + '%';
+        }
+        floatingLayer.appendChild(el);
+        setTimeout(function () { el.remove(); }, 1250);
+      }
+
+      function renderCpuWaitingSlot() {
+        const hasCharges = save.oracleCharges > 0;
+        enemyArenaSlot.className = 'arena-slot empty';
+        enemyArenaSlot.innerHTML =
+          '<span class="slot-owner">CPU</span>' +
+          '<button type="button" class="cpu-peek-btn" id="cpuPeekBtn" aria-label="Foresee CPU Move">' +
+            '<span class="cpu-peek-orb">?</span>' +
+            '<span class="cpu-peek-caption">TAP TO PEEK</span>' +
+            '<span class="cpu-peek-badge' + (hasCharges ? ' has-charges' : '') + '">👁️ ' + save.oracleCharges + '</span>' +
+          '</button>';
+      }
+
+      function renderHelpContent() {
+        const container = document.getElementById('helpGuideContent');
+        const moveDetails = [
+          { icon: SVG_ICONS.charging, cat: 'attack', catLabel: 'Attack', name: 'Charging Attack', stat: '11 DMG · +1 Super', desc: 'Grants +1 Super bar whenever it deals damage.' },
+          { icon: SVG_ICONS.fast, cat: 'attack', catLabel: 'Attack', name: 'Fast Attack', stat: '9 DMG · Priority', desc: 'Strikes first and wins Attack-vs-Attack ties, dealing 1.2x damage while halving the opponent\'s attack.' },
+          { icon: SVG_ICONS.strong, cat: 'attack', catLabel: 'Attack', name: 'Strong Attack', stat: '18 DMG', desc: 'Highest normal Attack damage. Overpowers Charging Attack in an Attack clash for 1.0x damage and +1 Super.' },
+          { icon: SVG_ICONS.counter, cat: 'defense', catLabel: 'Defense', name: 'Counter Block', stat: '10 DMG · +1 Super', desc: 'Stops incoming Attacks and strikes back for 1.1x counter damage (+1 Super). Completely blocks Super Moves (+1 Super). Vulnerable to Break cards.' },
+          { icon: SVG_ICONS.block, cat: 'defense', catLabel: 'Defense', name: 'Block', stat: '0 DMG · +1 Super', desc: 'Completely stops incoming Attacks and Super Moves while charging +1 Super bar. Vulnerable to Break cards.' },
+          { icon: SVG_ICONS.taunt, cat: 'defense', catLabel: 'Defense', name: 'Taunt', stat: '+2 Super', desc: 'Charges +2 Super bars against Defense or Taunt. Does NOT block Attacks—Attacks, Breaks, or Super Moves cancel its Super gain and deal full damage.' },
+          { icon: SVG_ICONS.health_break, cat: 'break', catLabel: 'Break', name: 'Health Break', stat: '+19 HP', desc: 'Shatters Defense and restores health (1.25x bonus healing when breaking Defense). Interrupted by Attacks.' },
+          { icon: SVG_ICONS.damage_break, cat: 'break', catLabel: 'Break', name: 'Damage Break', stat: '16 DMG', desc: 'Shatters Defense for heavy damage (1.25x bonus damage when breaking Defense). Interrupted by Attacks.' },
+          { icon: SVG_ICONS.fifty, cat: 'break', catLabel: 'Break', name: '50/50', stat: '9 DMG · +10 HP', desc: 'Balanced Break move that both damages the opponent and heals you. Interrupted by Attacks.' }
+        ];
+
+        const movesHtml = moveDetails.map(function (m) {
+          return '<div class="help-move-card">' +
+            '<div class="help-move-icon ' + m.cat + '">' + m.icon + '</div>' +
+            '<div class="help-move-body">' +
+              '<div class="help-move-header">' +
+                '<span class="help-move-name">' + m.name + '</span>' +
+                '<span class="help-cat-badge ' + m.cat + '">' + m.catLabel + '</span>' +
+                '<span class="help-stat-pill">' + m.stat + '</span>' +
+              '</div>' +
+              '<div class="help-move-desc">' + m.desc + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        container.innerHTML =
+          '<div class="help-section">' +
+            '<div class="help-section-title">Core Combat Rules</div>' +
+            '<p class="help-text">Both fighters pick a card simultaneously each turn. Cards belong to three categories:</p>' +
+            '<p class="help-text"><strong>Attack (Red)</strong> interrupts <strong>Break</strong> cards (1.25x damage, canceling Break effects) and punishes <strong>Taunt</strong> for 1.0x damage with 0 Super.</p>' +
+            '<p class="help-text"><strong>Break (Amber)</strong> shatters <strong>Defense</strong> cards (1.25x damage/healing, canceling blocks and Super gain).</p>' +
+            '<p class="help-text"><strong>Defense (Blue)</strong> stops incoming <strong>Attacks</strong> and <strong>Super Moves</strong> using Block or Counter Block, charging +1 Super.</p>' +
+            '<p class="help-text"><strong>Same-Type Clashes:</strong> Matching categories trade 0.75x effects, except Fast Attack beats non-Fast Attacks, Strong beats Charging, and Taunt charges +2 Super against Defense.</p>' +
+          '</div>' +
+          '<div class="help-section">' +
+            '<div class="help-section-title">All 9 Combat Moves</div>' +
+            '<div class="help-move-list">' + movesHtml + '</div>' +
+          '</div>' +
+          '<div class="help-section">' +
+            '<div class="help-section-title">Super Move</div>' +
+            '<div class="help-move-card">' +
+              '<div class="help-move-icon super">' + SVG_ICONS.super + '</div>' +
+              '<div class="help-move-body">' +
+                '<div class="help-move-header">' +
+                  '<span class="help-move-name">Unleash Super Move</span>' +
+                  '<span class="help-cat-badge super">3/3 Slices</span>' +
+                  '<span class="help-stat-pill">36 Base DMG</span>' +
+                '</div>' +
+                '<div class="help-move-desc">Requires 3/3 Super slices. Deals massive damage scaled by Attack Power and Super Overdrive, and crushes Taunt (0 Super). Only stopped by <strong>Block</strong> or <strong>Counter Block</strong> (0 DMG, +1 Super to defender). Super vs Super clashes for heavy mutual damage.</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="help-section">' +
+            '<div class="help-section-title">Real-Time Coins, Upgrades &amp; Controls</div>' +
+            '<p class="help-text"><strong>Real-Time Coins:</strong> Earn coins live on every hit, block, heal, Super charge, and Super Move, plus Victory/Defeat bonus coins.</p>' +
+            '<p class="help-text"><strong>Upgrades (Tap Coins):</strong> Upgrade anytime mid-battle: <strong>Max Health</strong> (+15 Max &amp; current HP), <strong>Attack Power</strong> (+10% DMG), <strong>Healing Boost</strong> (+10% Heal), <strong>Super Overdrive</strong> (+15% Super DMG &amp; +1 starting Super at Lv.2), <strong>Coin Collector</strong> (+15% Coins), and <strong>Oracle Vision</strong>.</p>' +
+            '<p class="help-text"><strong>Oracle Vision (Tap CPU ? Button):</strong> Buy Oracle Vision charges in the Upgrade Menu (cost starts at 220 coins and scales with CPU Level). Tap the glowing <strong>?</strong> button on the CPU\'s arena card and confirm to reveal the CPU\'s exact next move before picking your counter!</p>' +
+            '<p class="help-text"><strong>HUD Controls:</strong> Tap <strong>Battle #</strong> to Restart or Full Reset. Tap the <strong>Gear</strong> icon to toggle Sound Effects and Vibration.</p>' +
+          '</div>';
+      }
+
+      function renderCardsGrid() {
+        cardsGrid.innerHTML = '';
+        CARDS.forEach(function (card) {
+          const btn = document.createElement('button');
+          btn.className = 'card-btn type-' + card.type;
+          btn.dataset.id = card.id;
+          btn.innerHTML =
+            '<div class="card-icon">' + card.icon + '</div>' +
+            '<div class="card-name">' + card.name + '</div>' +
+            '<div class="card-desc">' + card.desc + '</div>';
+          btn.addEventListener('click', function () { handlePlayerMove(card); });
+          cardsGrid.appendChild(btn);
+        });
+      }
+
+      function updateBars() {
+        const pPct = Math.max(0, Math.min(100, (state.playerHp / state.playerMaxHp) * 100));
+        document.getElementById('playerHpBar').style.width = pPct + '%';
+        document.getElementById('playerHpTrail').style.width = pPct + '%';
+        document.getElementById('playerHpText').textContent = Math.max(0, state.playerHp) + ' / ' + state.playerMaxHp;
+        document.getElementById('playerHpOuter').classList.toggle('low-hp', pPct > 0 && pPct <= 30);
+
+        const ePct = Math.max(0, Math.min(100, (state.enemyHp / state.enemyMaxHp) * 100));
+        document.getElementById('enemyHpBar').style.width = ePct + '%';
+        document.getElementById('enemyHpTrail').style.width = ePct + '%';
+        document.getElementById('enemyHpText').textContent = Math.max(0, state.enemyHp) + ' / ' + state.enemyMaxHp;
+        document.getElementById('enemyHpOuter').classList.toggle('low-hp', ePct > 0 && ePct <= 30);
+
+        document.getElementById('cpuLevelLabel').textContent = 'Lv.' + save.cpuLevel;
+
+        const pSlices = document.querySelectorAll('#playerSuperSlices .super-slice');
+        pSlices.forEach(function (el, idx) {
+          el.classList.toggle('filled', idx < state.playerSuper);
+          el.classList.toggle('full-glow', state.playerSuper >= 3);
+        });
+
+        const eSlices = document.querySelectorAll('#enemySuperSlices .super-slice');
+        eSlices.forEach(function (el, idx) {
+          el.classList.toggle('filled', idx < state.enemySuper);
+          el.classList.toggle('full-glow', state.enemySuper >= 3);
+        });
+
+        if (state.playerSuper >= 3) {
+          superMoveBtn.classList.add('ready');
+          superMoveBtn.disabled = state.locked;
+          superMoveBtn.textContent = '⚡ UNLEASH SUPER MOVE (READY!)';
+        } else {
+          superMoveBtn.classList.remove('ready');
+          superMoveBtn.disabled = true;
+          superMoveBtn.textContent = '⚡ SUPER MOVE (' + state.playerSuper + '/3 SLICES)';
+        }
+
+        document.getElementById('coinDisplay').textContent = save.coins;
+        document.getElementById('roundDisplay').textContent = 'Battle #' + save.round;
+        document.getElementById('upgradeModalCoins').textContent = save.coins;
+        document.getElementById('sumTotalCoins').textContent = save.coins;
+
+        // Keep CPU "?" button badge in sync if arena is waiting
+        if (!state.locked && !state.foreseenEnemyCard && enemyArenaSlot.classList.contains('empty')) {
+          renderCpuWaitingSlot();
+        }
+      }
+
+      function renderArenaCard(slotEl, cardOrSuper, ownerLabel, slamClass, isForeseen) {
+        slotEl.className = 'arena-slot';
+        if (!cardOrSuper) {
+          slotEl.classList.add('empty');
+          slotEl.innerHTML = '<span class="slot-owner">' + ownerLabel + '</span><span>CHOOSE A CARD</span>';
+          return;
+        }
+        if (cardOrSuper.isSuper) {
+          slotEl.classList.add('card-super');
+          slotEl.innerHTML =
+            '<span class="slot-owner">' + ownerLabel + '</span>' +
+            '<div class="slot-icon">' + SVG_ICONS.super + '</div>' +
+            '<div class="slot-title">SUPER MOVE</div>';
+        } else {
+          const colorClass = cardOrSuper.type === 'attack' ? 'card-red'
+            : (cardOrSuper.type === 'defense' ? 'card-blue' : 'card-amber');
+          slotEl.classList.add(colorClass);
+          slotEl.innerHTML =
+            '<span class="slot-owner">' + ownerLabel + '</span>' +
+            '<div class="slot-icon">' + cardOrSuper.icon + '</div>' +
+            '<div class="slot-title">' + cardOrSuper.name + '</div>';
+        }
+        if (isForeseen) {
+          slotEl.classList.add('foreseen');
+        }
+        if (slamClass) {
+          void slotEl.offsetWidth;
+          slotEl.classList.add(slamClass);
+        }
+      }
+
+      function resetArena() {
+        state.foreseenEnemyCard = null;
+        playerArenaSlot.className = 'arena-slot empty';
+        playerArenaSlot.innerHTML = '<span class="slot-owner">YOU</span><span>CHOOSE A CARD</span>';
+        renderCpuWaitingSlot();
+        resultBanner.className = 'result-banner';
+        resultBanner.textContent = 'Choose one of the 9 moves below!';
+      }
+
+      function renderUpgradeMenu(justBoughtKey) {
+        const list = document.getElementById('upgradeList');
+        list.innerHTML = '';
+        document.getElementById('upgradeModalCoins').textContent = save.coins;
+
+        // First 5 stat upgrades
+        UPGRADE_DEFS.forEach(function (def) {
+          const lv = save.upgrades[def.key] || 0;
+          const cost = def.baseCost + lv * def.scaling;
+          const canAfford = save.coins >= cost;
+
+          const item = document.createElement('div');
+          item.className = 'upgrade-item' + (justBoughtKey === def.key ? ' just-bought' : '');
+          item.innerHTML =
+            '<div>' +
+              '<div class="upgrade-top">' +
+                '<div class="upgrade-icon-box">' + UPGRADE_ICONS[def.key] + '</div>' +
+                '<div>' +
+                  '<h4>' + def.title + '</h4>' +
+                  '<span class="upgrade-lv-badge">' + def.effectText(lv) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<p style="margin-top:4px;">' + def.desc + '</p>' +
+            '</div>' +
+            '<button class="upgrade-btn"' + (canAfford ? '' : ' disabled') + '>' +
+              (canAfford ? 'UPGRADE (' + cost + ')' : 'NEED ' + cost) +
+            '</button>';
+
+          const btn = item.querySelector('button');
+          btn.addEventListener('click', function () {
+            if (save.coins >= cost) {
+              save.coins -= cost;
+              save.upgrades[def.key] = lv + 1;
+              persistSave();
+
+              state.playerStats = getPlayerStats();
+              if (def.key === 'hp') {
+                state.playerMaxHp += 15;
+                state.playerHp += 15;
+              }
+
+              SoundFX.upgrade();
+              vibratePattern(22);
+              updateBars();
+              renderUpgradeMenu(def.key);
+            }
+          });
+
+          list.appendChild(item);
+        });
+
+        // 6th Upgrade Item: Oracle Vision (fills 6th slot of 2x3 grid)
+        const oracleCost = getOracleCost();
+        const canAffordOracle = save.coins >= oracleCost;
+        const oracleItem = document.createElement('div');
+        oracleItem.id = 'oracleUpgradeCard';
+        oracleItem.className = 'upgrade-item oracle-card' +
+          (justBoughtKey === 'oracle' ? ' just-bought' : '') +
+          (oracleSpotlightActive ? ' oracle-spotlight' : '');
+
+        oracleItem.innerHTML =
+          (oracleSpotlightActive ? '<div class="oracle-pointer-callout">👇 BUY ORACLE VISION HERE!</div>' : '') +
+          '<div>' +
+            '<div class="upgrade-top">' +
+              '<div class="upgrade-icon-box" style="border-color:#22d3ee;">' + UPGRADE_ICONS.oracle + '</div>' +
+              '<div>' +
+                '<h4 style="color:#67e8f9;">Oracle Vision</h4>' +
+                '<span class="upgrade-lv-badge" style="color:#c084fc;">Owned: ' + save.oracleCharges + ' · CPU Lv.' + save.cpuLevel + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<p style="margin-top:4px;">Foresee CPU\'s next card via the ? button</p>' +
+          '</div>' +
+          '<button class="upgrade-btn oracle-buy-btn"' + (canAffordOracle ? '' : ' disabled') + '>' +
+            (canAffordOracle ? 'BUY (' + oracleCost + ')' : 'NEED ' + oracleCost) +
+          '</button>';
+
+        const oracleBtn = oracleItem.querySelector('button');
+        oracleBtn.addEventListener('click', function () {
+          if (save.coins >= oracleCost) {
+            save.coins -= oracleCost;
+            save.oracleCharges += 1;
+            oracleSpotlightActive = false;
+            persistSave();
+
+            SoundFX.upgrade();
+            vibratePattern(24);
+            updateBars();
+            renderUpgradeMenu('oracle');
+          }
+        });
+
+        list.appendChild(oracleItem);
+      }
+
+      /* =========================================================================
+         7. FAIR LEVEL-SCALING CPU AI (NO PEEKING AT CURRENT MOVE)
+         ========================================================================= */
+      function chooseComputerCard() {
+        const lv = save.cpuLevel;
+        const eStats = state.enemyStats;
+        const pStats = state.playerStats;
+        const eHpRatio = state.enemyHp / state.enemyMaxHp;
+        const pHpRatio = state.playerHp / state.playerMaxHp;
+
+        const histWeight = Math.min(0.85, 0.15 + (lv - 1) * 0.14);
+        const pDist = {
+          charging: 1, fast: 1, strong: 1,
+          counter: 1, taunt: 1, block: 1,
+          health_break: 1, damage_break: 1, fifty: 1,
+          player_super: 0
+        };
+
+        const recent = playerHistory.slice(-12);
+        if (recent.length > 0) {
+          recent.forEach(function (entry, idx) {
+            const recency = 0.6 + (idx / recent.length) * 1.6;
+            if (pDist[entry.id] !== undefined) {
+              pDist[entry.id] += recency * histWeight * 2.2;
+            }
+          });
+
+          if (recent.length >= 2) {
+            const lastType = recent[recent.length - 1].type;
+            const prevType = recent[recent.length - 2].type;
+            if (lastType === prevType && lastType !== 'super') {
+              CARDS.forEach(function (c) {
+                if (c.type === lastType) pDist[c.id] += histWeight * 1.4;
+              });
+            }
+          }
+        }
+
+        if (state.playerSuper >= 3) {
+          pDist.player_super = 3.5 + lv * 1.4;
+          pDist.taunt *= 0.25;
+        }
+        if (pHpRatio < 0.45) {
+          pDist.health_break += 1.2 + lv * 0.35;
+          pDist.fifty += 0.9 + lv * 0.25;
+        } else if (pHpRatio >= 0.92) {
+          pDist.health_break *= 0.25;
+        }
+
+        let totalP = 0;
+        const pKeys = Object.keys(pDist);
+        for (let i = 0; i < pKeys.length; i++) totalP += pDist[pKeys[i]];
+        for (let i = 0; i < pKeys.length; i++) pDist[pKeys[i]] /= totalP;
+
+        const candidates = CARDS.slice();
+        if (state.enemySuper >= 3) {
+          candidates.push({ isSuper: true, id: 'enemy_super', name: 'Super Move', type: 'super' });
+        }
+
+        const pAtk = pStats.atkMult;
+        const cAtk = eStats.atkMult;
+        const cHealMult = eStats.healMult;
+        const superBarValue = state.enemySuper >= 3 ? 0 : (state.enemySuper === 2 ? 15 : 10);
+
+        const scored = candidates.map(function (cCard) {
+          if (cCard.id === 'health_break' && eHpRatio >= 0.92) return { card: cCard, ev: -999 };
+          if (cCard.id === 'taunt' && state.enemySuper >= 3) return { card: cCard, ev: -999 };
+
+          let ev = 0;
+
+          for (let i = 0; i < pKeys.length; i++) {
+            const pId = pKeys[i];
+            const prob = pDist[pId];
+            if (prob <= 0.0001) continue;
+
+            const pCard = pId === 'player_super'
+              ? { isSuper: true, id: 'player_super', type: 'super' }
+              : CARDS.find(function (c) { return c.id === pId; });
+
+            let cDmg = 0, pDmg = 0, cHeal = 0, cSuper = 0, pSuper = 0;
+
+            if (cCard.isSuper || pCard.isSuper) {
+              if (cCard.isSuper && !pCard.isSuper) {
+                if (pCard.isBlock || pCard.isCounter) pSuper = 1;
+                else cDmg = 36 * cAtk * eStats.superMult;
+              } else if (pCard.isSuper && !cCard.isSuper) {
+                if (cCard.isBlock || cCard.isCounter) cSuper = 1;
+                else pDmg = 36 * pAtk * pStats.superMult;
+              } else {
+                cDmg = 22 * cAtk;
+                pDmg = 22 * pAtk;
+              }
+            } else {
+              const cType = cCard.type;
+              const pType = pCard.type;
+              let rps = 'tie';
+              if (cType !== pType) {
+                rps = RPS_BEATS[cType] === pType ? 'win' : 'lose';
+                if (cType === 'defense' && cCard.id === 'taunt' && pType === 'attack') rps = 'lose';
+                if (pType === 'defense' && pCard.id === 'taunt' && cType === 'attack') rps = 'win';
+              }
+              if (rps === 'tie' && cType === 'attack') {
+                if (cCard.isFast && !pCard.isFast) rps = 'win';
+                else if (pCard.isFast && !cCard.isFast) rps = 'lose';
+              }
+
+              if (rps === 'win') {
+                if (cType === 'defense' && pType === 'attack') {
+                  cSuper = 1;
+                  if (cCard.isCounter) cDmg = cCard.baseDmg * cAtk * 1.1;
+                } else if (cType === 'attack' && pType === 'defense') {
+                  cDmg = cCard.baseDmg * cAtk;
+                  if (cCard.isCharging) cSuper = 1;
+                } else if (cType === 'attack' && pType === 'break') {
+                  cDmg = cCard.baseDmg * cAtk * 1.25;
+                  if (cCard.isCharging) cSuper = 1;
+                } else if (cType === 'break' && pType === 'defense') {
+                  cDmg = cCard.baseDmg * cAtk * 1.25;
+                  cHeal = cCard.baseHeal * cHealMult * 1.25;
+                } else {
+                  cDmg = cCard.baseDmg * cAtk * 1.2;
+                  pDmg = pCard.baseDmg * pAtk * 0.5;
+                  if (cCard.isCharging) cSuper = 1;
+                }
+              } else if (rps === 'lose') {
+                if (pType === 'defense' && cType === 'attack') {
+                  pSuper = 1;
+                  if (pCard.isCounter) pDmg = pCard.baseDmg * pAtk * 1.1;
+                } else if (pType === 'attack' && cType === 'defense') {
+                  pDmg = pCard.baseDmg * pAtk;
+                  if (pCard.isCharging) pSuper = 1;
+                } else if (pType === 'attack' && cType === 'break') {
+                  pDmg = pCard.baseDmg * pAtk * 1.25;
+                  if (pCard.isCharging) pSuper = 1;
+                } else if (pType === 'break' && cType === 'defense') {
+                  pDmg = pCard.baseDmg * pAtk * 1.25;
+                } else {
+                  pDmg = pCard.baseDmg * pAtk * 1.2;
+                  cDmg = cCard.baseDmg * cAtk * 0.5;
+                  if (pCard.isCharging) pSuper = 1;
+                }
+              } else {
+                if (cType === 'attack') {
+                  if (cCard.id === 'strong' && pCard.id === 'charging') {
+                    cDmg = cCard.baseDmg * cAtk;
+                    pDmg = pCard.baseDmg * pAtk * 0.6;
+                    cSuper = 1;
+                  } else if (pCard.id === 'strong' && cCard.id === 'charging') {
+                    pDmg = pCard.baseDmg * pAtk;
+                    cDmg = cCard.baseDmg * cAtk * 0.6;
+                    pSuper = 1;
+                  } else {
+                    cDmg = cCard.baseDmg * cAtk * 0.75;
+                    pDmg = pCard.baseDmg * pAtk * 0.75;
+                    if (cCard.isCharging) cSuper = 1;
+                    if (pCard.isCharging) pSuper = 1;
+                  }
+                } else if (cType === 'defense') {
+                  if (cCard.id === 'taunt') cSuper = 2;
+                  if (pCard.id === 'taunt') pSuper = 2;
+                } else {
+                  cDmg = cCard.baseDmg * cAtk * 0.75;
+                  pDmg = pCard.baseDmg * pAtk * 0.75;
+                  cHeal = cCard.baseHeal * cHealMult * 0.75;
+                }
+              }
+            }
+
+            const effHeal = Math.min(cHeal, state.enemyMaxHp - state.enemyHp);
+            const healWeight = eHpRatio < 0.45 ? 1.45 : (eHpRatio < 0.75 ? 1.05 : 0.65);
+            const lethalBonus = (cDmg >= state.playerHp && pDmg < state.enemyHp) ? (18 + lv * 5) : 0;
+            const deathPenalty = (pDmg >= state.enemyHp) ? (16 + lv * 4) : 0;
+
+            const utility =
+              cDmg * 1.15 -
+              pDmg * 1.1 +
+              effHeal * healWeight +
+              cSuper * superBarValue -
+              pSuper * (state.playerSuper >= 2 ? 12 : 7) +
+              lethalBonus -
+              deathPenalty;
+
+            ev += prob * utility;
+          }
+
+          if (cCard.id === 'charging' && state.enemySuper >= 3) ev -= 6;
+          if (cCard.id === 'block' && lv >= 2) ev -= Math.min(6, (lv - 1) * 1.5);
+          if (cCard.isSuper && eHpRatio <= 0.45) ev += 6 + lv;
+
+          return { card: cCard, ev: ev };
+        });
+
+        const valid = scored.filter(function (s) { return s.ev > -500; });
+        const temp = Math.max(2.6, 18 - (lv - 1) * 3.2);
+        let maxEv = -Infinity;
+        for (let i = 0; i < valid.length; i++) {
+          if (valid[i].ev > maxEv) maxEv = valid[i].ev;
+        }
+
+        const weights = valid.map(function (s) {
+          return { card: s.card, w: Math.exp((s.ev - maxEv) / temp) };
+        });
+
+        let sumW = 0;
+        for (let i = 0; i < weights.length; i++) sumW += weights[i].w;
+        let r = Math.random() * sumW;
+        for (let i = 0; i < weights.length; i++) {
+          r -= weights[i].w;
+          if (r <= 0) return weights[i].card;
+        }
+        return valid[0].card;
+      }
+
+      /* =========================================================================
+         8. BATTLE LOOP & CLASH RESOLUTION
+         ========================================================================= */
+      function startNewBattle() {
+        state.playerStats = getPlayerStats();
+        state.enemyStats = getEnemyStats();
+
+        state.playerMaxHp = state.playerStats.maxHp;
+        state.playerHp = state.playerMaxHp;
+        state.playerSuper = state.playerStats.startSuper;
+
+        state.enemyMaxHp = state.enemyStats.maxHp;
+        state.enemyHp = state.enemyMaxHp;
+        state.enemySuper = 0;
+
+        state.locked = false;
+        state.damageDealt = 0;
+        state.supersUsed = 0;
+        state.foreseenEnemyCard = null;
+
+        resetArena();
+        updateBars();
+        endBattleModal.classList.remove('active');
+      }
+
+      function handlePlayerMove(playerCard) {
+        if (state.locked) return;
+        state.locked = true;
+        SoundFX.tap();
+        vibratePattern(18);
+
+        const wasForeseen = !!state.foreseenEnemyCard;
+        const enemyChoice = wasForeseen ? state.foreseenEnemyCard : chooseComputerCard();
+        state.foreseenEnemyCard = null;
+
+        playerHistory.push({ type: playerCard.type, id: playerCard.id });
+        if (playerHistory.length > 12) playerHistory.shift();
+        updateBars();
+
+        renderArenaCard(playerArenaSlot, playerCard, 'YOU', 'anim-slam-player', false);
+
+        if (wasForeseen) {
+          renderArenaCard(enemyArenaSlot, enemyChoice, 'CPU', null, false);
+          resultBanner.className = 'result-banner';
+          resultBanner.textContent = 'Clashing with foreseen CPU move...';
+          setTimeout(function () { resolveClash(playerCard, enemyChoice); }, 260);
+        } else {
+          enemyArenaSlot.className = 'arena-slot empty';
+          enemyArenaSlot.innerHTML = '<span class="slot-owner">CPU</span><span>CHOOSING...</span>';
+          resultBanner.className = 'result-banner';
+          resultBanner.textContent = 'Revealing CPU card...';
+
+          setTimeout(function () {
+            renderArenaCard(enemyArenaSlot, enemyChoice, 'CPU', 'anim-slam-cpu', false);
+            setTimeout(function () { resolveClash(playerCard, enemyChoice); }, 180);
+          }, 340);
+        }
+      }
+
+      function handlePlayerSuper() {
+        if (state.locked || state.playerSuper < 3) return;
+        state.locked = true;
+
+        const wasForeseen = !!state.foreseenEnemyCard;
+        const enemyChoice = wasForeseen ? state.foreseenEnemyCard : chooseComputerCard();
+        state.foreseenEnemyCard = null;
+
+        state.playerSuper = 0;
+        state.supersUsed++;
+        playerHistory.push({ type: 'super', id: 'player_super' });
+        if (playerHistory.length > 12) playerHistory.shift();
+        SoundFX.superCharge();
+        vibratePattern([25, 30, 50]);
+        updateBars();
+
+        const superCard = { isSuper: true, id: 'player_super', name: 'SUPER MOVE', type: 'super' };
+        renderArenaCard(playerArenaSlot, superCard, 'YOU', 'anim-slam-player', false);
+
+        if (wasForeseen) {
+          renderArenaCard(enemyArenaSlot, enemyChoice, 'CPU', null, false);
+          resultBanner.className = 'result-banner';
+          resultBanner.textContent = 'Unleashing Super Move!';
+          setTimeout(function () { resolveClash(superCard, enemyChoice); }, 260);
+        } else {
+          enemyArenaSlot.className = 'arena-slot empty';
+          enemyArenaSlot.innerHTML = '<span class="slot-owner">CPU</span><span>CHOOSING...</span>';
+          resultBanner.className = 'result-banner';
+          resultBanner.textContent = 'Unleashing Super Move!';
+
+          setTimeout(function () {
+            renderArenaCard(enemyArenaSlot, enemyChoice, 'CPU', 'anim-slam-cpu', false);
+            setTimeout(function () { resolveClash(superCard, enemyChoice); }, 180);
+          }, 360);
+        }
+      }
+
+      function resolveClash(pCard, cCard) {
+        let pDmg = 0, cDmg = 0;
+        let pHeal = 0, cHeal = 0;
+        let pSuperGain = 0, cSuperGain = 0;
+        let bannerText = '';
+        let bannerClass = 'clash';
+        let outcomeType = 'clash';
+        let specialFx = null;
+        let playerBlockedSuccess = false;
+
+        const pAtk = state.playerStats.atkMult;
+        const cAtk = state.enemyStats.atkMult;
+        const pHealMult = state.playerStats.healMult;
+        const cHealMult = state.enemyStats.healMult;
+        const coinMult = state.playerStats.coinMult;
+
+        if (pCard.isSuper) state.playerSuper = 0;
+        if (cCard.isSuper) state.enemySuper = 0;
+
+        // CASE A: SUPER MOVE USED
+        if (pCard.isSuper || cCard.isSuper) {
+          specialFx = 'super';
+          if (pCard.isSuper && !cCard.isSuper) {
+            if (cCard.isBlock || cCard.isCounter) {
+              pDmg = 0;
+              cSuperGain += 1;
+              bannerText = 'SUPER completely blocked by ' + cCard.name + '! (+1 S)';
+              bannerClass = 'lose';
+              outcomeType = 'lose';
+              specialFx = 'block';
+              spawnFloatText('enemy', 'BLOCKED!', '#60a5fa', 16);
+            } else if (cCard.id === 'taunt') {
+              pDmg = Math.round(36 * pAtk * state.playerStats.superMult);
+              cSuperGain = 0;
+              bannerText = 'SUPER hits Taunt: -' + pDmg + ' DMG (no Super)';
+              bannerClass = 'win';
+              outcomeType = 'win';
+            } else {
+              pDmg = Math.round(36 * pAtk * state.playerStats.superMult);
+              bannerText = '⚡ SUPER MOVE: -' + pDmg + ' DMG';
+              bannerClass = 'win';
+              outcomeType = 'win';
+            }
+          } else if (cCard.isSuper && !pCard.isSuper) {
+            if (pCard.isBlock || pCard.isCounter) {
+              cDmg = 0;
+              pSuperGain += 1;
+              playerBlockedSuccess = true;
+              bannerText = 'CPU SUPER completely blocked by ' + pCard.name + '! (+1 S)';
+              bannerClass = 'win';
+              outcomeType = 'win';
+              specialFx = 'block';
+              spawnFloatText('player', 'BLOCKED!', '#60a5fa', 16);
+            } else if (pCard.id === 'taunt') {
+              cDmg = Math.round(36 * cAtk * state.enemyStats.superMult);
+              pSuperGain = 0;
+              bannerText = 'CPU SUPER hits Taunt: -' + cDmg + ' DMG (no Super)';
+              bannerClass = 'lose';
+              outcomeType = 'lose';
+            } else {
+              cDmg = Math.round(36 * cAtk * state.enemyStats.superMult);
+              bannerText = 'CPU SUPER MOVE: -' + cDmg + ' DMG';
+              bannerClass = 'lose';
+              outcomeType = 'lose';
+            }
+          } else {
+            pDmg = Math.round(22 * pAtk);
+            cDmg = Math.round(22 * cAtk);
+            bannerText = 'SUPER CLASH: -' + pDmg + ' / -' + cDmg + ' DMG';
+            outcomeType = 'clash';
+          }
+        } else {
+          // CASE B: NORMAL RPS
+          const pType = pCard.type;
+          const cType = cCard.type;
+
+          let rps = 'tie';
+          if (pType !== cType) {
+            rps = RPS_BEATS[pType] === cType ? 'win' : 'lose';
+            if (pType === 'defense' && pCard.id === 'taunt' && cType === 'attack') rps = 'lose';
+            if (cType === 'defense' && cCard.id === 'taunt' && pType === 'attack') rps = 'win';
+          }
+
+          if (rps === 'tie' && pType === 'attack') {
+            if (pCard.isFast && !cCard.isFast) {
+              rps = 'win';
+              bannerText = 'Fast Attack strikes first! ';
+              bannerClass = 'win';
+            } else if (cCard.isFast && !pCard.isFast) {
+              rps = 'lose';
+              bannerText = 'CPU Fast strikes first! ';
+              bannerClass = 'lose';
+            }
+          }
+
+          if (rps === 'win') {
+            bannerClass = 'win';
+            outcomeType = 'win';
+            if (!bannerText) bannerText = pType.toUpperCase() + ' beats ' + cType.toUpperCase() + '! ';
+
+            if (pType === 'defense' && cType === 'attack') {
+              pSuperGain += 1;
+              cDmg = 0;
+              playerBlockedSuccess = true;
+              specialFx = 'block';
+              spawnFloatText('player', 'BLOCKED!', '#60a5fa', 18);
+              if (pCard.isCounter) {
+                pDmg = Math.round(pCard.baseDmg * pAtk * 1.1);
+                bannerText += 'Block & Counter: -' + pDmg + ' DMG (+1 S)';
+              } else {
+                bannerText += 'Blocked! (+1 S)';
+              }
+            } else if (pType === 'attack' && cType === 'defense') {
+              pDmg = Math.round(pCard.baseDmg * pAtk * 1.0);
+              if (pCard.isCharging && pDmg > 0) pSuperGain += 1;
+              cSuperGain = 0;
+              bannerText += '-' + pDmg + ' DMG to Taunt (no S)' + (pSuperGain ? ' (+1 S)' : '');
+            } else if (pType === 'attack' && cType === 'break') {
+              pDmg = Math.round(pCard.baseDmg * pAtk * 1.25);
+              if (pCard.isCharging) pSuperGain += 1;
+              cDmg = 0; cHeal = 0; cSuperGain = 0;
+              bannerText += '-' + pDmg + ' DMG' + (pSuperGain ? ' (+1 S)' : '');
+            } else if (pType === 'break' && cType === 'defense') {
+              pDmg = Math.round(pCard.baseDmg * pAtk * 1.25);
+              pHeal = Math.round(pCard.baseHeal * pHealMult * 1.25);
+              cSuperGain = 0; cDmg = 0; cHeal = 0;
+              specialFx = 'break';
+              spawnFloatText('enemy', 'BROKEN!', '#fb923c', 18);
+              bannerText += 'Defense broken! ';
+              if (pDmg > 0) bannerText += '-' + pDmg + ' DMG ';
+              if (pHeal > 0) bannerText += '+' + pHeal + ' HP';
+            } else {
+              pDmg = Math.round(pCard.baseDmg * pAtk * 1.2);
+              cDmg = Math.round(cCard.baseDmg * cAtk * 0.5);
+              pHeal = Math.round(pCard.baseHeal * pHealMult * 1.2);
+              cHeal = Math.round(cCard.baseHeal * cHealMult * 0.5);
+              if (pCard.isCharging && pDmg > 0) pSuperGain += 1;
+              bannerText += '-' + pDmg + ' DMG' + (pSuperGain ? ' (+1 S)' : '');
+            }
+          } else if (rps === 'lose') {
+            bannerClass = 'lose';
+            outcomeType = 'lose';
+            if (!bannerText) bannerText = 'CPU ' + cType.toUpperCase() + ' beats ' + pType.toUpperCase() + '! ';
+
+            if (cType === 'defense' && pType === 'attack') {
+              cSuperGain += 1;
+              pDmg = 0;
+              specialFx = 'block';
+              spawnFloatText('enemy', 'BLOCKED!', '#60a5fa', 18);
+              if (cCard.isCounter) {
+                cDmg = Math.round(cCard.baseDmg * cAtk * 1.1);
+                bannerText += 'CPU Counter: -' + cDmg + ' DMG (+1 S)';
+              } else {
+                bannerText += 'CPU Blocked! (+1 S)';
+              }
+            } else if (cType === 'attack' && pType === 'defense') {
+              cDmg = Math.round(cCard.baseDmg * cAtk * 1.0);
+              if (cCard.isCharging && cDmg > 0) cSuperGain += 1;
+              pSuperGain = 0;
+              bannerText += '-' + cDmg + ' DMG to Taunt (no S)' + (cSuperGain ? ' (+1 S CPU)' : '');
+            } else if (cType === 'attack' && pType === 'break') {
+              cDmg = Math.round(cCard.baseDmg * cAtk * 1.25);
+              if (cCard.isCharging) cSuperGain += 1;
+              pDmg = 0; pHeal = 0; pSuperGain = 0;
+              bannerText += '-' + cDmg + ' DMG to you' + (cSuperGain ? ' (+1 S)' : '');
+            } else if (cType === 'break' && pType === 'defense') {
+              cDmg = Math.round(cCard.baseDmg * cAtk * 1.25);
+              cHeal = Math.round(cCard.baseHeal * cHealMult * 1.25);
+              pSuperGain = 0; pDmg = 0; pHeal = 0;
+              specialFx = 'break';
+              spawnFloatText('player', 'BROKEN!', '#fb923c', 18);
+              bannerText += 'CPU broke defense! ';
+              if (cDmg > 0) bannerText += '-' + cDmg + ' DMG ';
+              if (cHeal > 0) bannerText += '+' + cHeal + ' HP';
+            } else {
+              cDmg = Math.round(cCard.baseDmg * cAtk * 1.2);
+              pDmg = Math.round(pCard.baseDmg * pAtk * 0.5);
+              cHeal = Math.round(cCard.baseHeal * cHealMult * 1.2);
+              pHeal = Math.round(pCard.baseHeal * pHealMult * 0.5);
+              if (cCard.isCharging && cDmg > 0) cSuperGain += 1;
+              bannerText += '-' + cDmg + ' DMG to you' + (cSuperGain ? ' (+1 S)' : '');
+            }
+          } else {
+            bannerClass = 'clash';
+            outcomeType = 'clash';
+
+            if (pType === 'attack') {
+              bannerText = 'CLASH (ATTACK): ';
+              if (pCard.id === 'strong' && cCard.id === 'charging') {
+                pDmg = Math.round(pCard.baseDmg * pAtk);
+                cDmg = Math.round(cCard.baseDmg * cAtk * 0.6);
+                pSuperGain += 1;
+                bannerText += '-' + pDmg + ' vs -' + cDmg + ' DMG';
+              } else if (cCard.id === 'strong' && pCard.id === 'charging') {
+                cDmg = Math.round(cCard.baseDmg * cAtk);
+                pDmg = Math.round(pCard.baseDmg * pAtk * 0.6);
+                cSuperGain += 1;
+                bannerText += '-' + cDmg + ' vs -' + pDmg + ' DMG';
+              } else {
+                pDmg = Math.round(pCard.baseDmg * pAtk * 0.75);
+                cDmg = Math.round(cCard.baseDmg * cAtk * 0.75);
+                if (pCard.isCharging) pSuperGain += 1;
+                if (cCard.isCharging) cSuperGain += 1;
+                bannerText += '-' + pDmg + ' vs -' + cDmg + ' DMG';
+              }
+            } else if (pType === 'defense') {
+              pDmg = 0; cDmg = 0; pHeal = 0; cHeal = 0;
+              const pIsTaunt = pCard.id === 'taunt';
+              const cIsTaunt = cCard.id === 'taunt';
+              if (pIsTaunt && cIsTaunt) {
+                pSuperGain += 2; cSuperGain += 2;
+                bannerText = 'TAUNT vs TAUNT: +2 S each';
+              } else if (pIsTaunt && !cIsTaunt) {
+                pSuperGain += 2; cSuperGain = 0;
+                bannerText = 'Taunt vs ' + cCard.name + ': +2 S (CPU 0 S)';
+              } else if (cIsTaunt && !pIsTaunt) {
+                cSuperGain += 2; pSuperGain = 0;
+                bannerText = 'CPU Taunt vs ' + pCard.name + ': +2 S (You 0 S)';
+              } else {
+                pSuperGain = 0; cSuperGain = 0;
+                bannerText = 'DEFENSE CLASH: 0 DMG, 0 S';
+              }
+            } else {
+              bannerText = 'CLASH (BREAK): ';
+              pDmg = Math.round(pCard.baseDmg * pAtk * 0.75);
+              cDmg = Math.round(cCard.baseDmg * cAtk * 0.75);
+              pHeal = Math.round(pCard.baseHeal * pHealMult * 0.75);
+              cHeal = Math.round(cCard.baseHeal * cHealMult * 0.75);
+              bannerText += '-' + pDmg + ' / -' + cDmg + ' DMG';
+            }
+          }
+        }
+
+        // CHOREOGRAPHY, PARTICLES, AUDIO & HAPTICS
+        playerArenaSlot.classList.remove('anim-slam-player', 'anim-lunge-right', 'anim-recoil', 'anim-clash-left');
+        enemyArenaSlot.classList.remove('anim-slam-cpu', 'anim-lunge-left', 'anim-recoil', 'anim-clash-right', 'foreseen');
+        void playerArenaSlot.offsetWidth;
+
+        if (outcomeType === 'win') {
+          playerArenaSlot.classList.add('anim-lunge-right');
+          enemyArenaSlot.classList.add('anim-recoil');
+        } else if (outcomeType === 'lose') {
+          enemyArenaSlot.classList.add('anim-lunge-left');
+          playerArenaSlot.classList.add('anim-recoil');
+        } else {
+          playerArenaSlot.classList.add('anim-clash-left');
+          enemyArenaSlot.classList.add('anim-clash-right');
+          spawnShockwave(0.5, 0.45, '#facc15', 65);
+          spawnBurst(0.5, 0.45, '#fef08a', 14, 4.5, 'spark');
+        }
+
+        if (specialFx === 'super') {
+          showSuperCinematic();
+          triggerSuperExplosion();
+          triggerArenaFlash(true);
+          triggerScreenShake(true);
+          SoundFX.superBoom();
+          vibratePattern([60, 40, 90]);
+        } else if (specialFx === 'block') {
+          const bx = outcomeType === 'win' ? 0.3 : 0.7;
+          spawnShockwave(bx, 0.45, '#3b82f6', 70);
+          spawnBurst(bx, 0.45, '#93c5fd', 18, 4.2, 'spark');
+          SoundFX.block();
+          vibratePattern([20, 20, 20]);
+        } else if (specialFx === 'break') {
+          const bx = outcomeType === 'win' ? 0.7 : 0.3;
+          spawnShockwave(bx, 0.45, '#f97316', 75);
+          spawnBurst(bx, 0.45, '#fdba74', 22, 5.5, 'shard');
+          triggerArenaFlash(false);
+          triggerScreenShake(false);
+          SoundFX.breakShield();
+          vibratePattern([40, 20, 35]);
+        } else if (pDmg > 0 || cDmg > 0) {
+          triggerArenaFlash(false);
+          triggerScreenShake(false);
+          if (pCard.isFast || cCard.isFast) SoundFX.fast();
+          else SoundFX.hit();
+          vibratePattern(35);
+        }
+
+        // APPLY RESULTS & REAL-TIME COINS
+        let turnCoins = 0;
+
+        if (pCard.isSuper) turnCoins += Math.round(15 * coinMult);
+        if (playerBlockedSuccess) turnCoins += Math.round(8 * coinMult);
+
+        if (pDmg > 0) {
+          state.enemyHp = Math.max(0, state.enemyHp - pDmg);
+          state.damageDealt += pDmg;
+          turnCoins += Math.max(2, Math.round(pDmg * 0.6 * coinMult));
+          spawnFloatText('enemy', '-' + pDmg, '#ff4d4d', 0);
+          spawnBurst(0.72, 0.45, '#ef4444', 18, 5, 'spark');
+        }
+        if (cDmg > 0) {
+          state.playerHp = Math.max(0, state.playerHp - cDmg);
+          spawnFloatText('player', '-' + cDmg, '#ff4d4d', 0);
+          spawnBurst(0.28, 0.45, '#ef4444', 18, 5, 'spark');
+        }
+        if (pHeal > 0) {
+          const actualHeal = Math.min(pHeal, state.playerMaxHp - state.playerHp);
+          state.playerHp += actualHeal;
+          if (actualHeal > 0) {
+            turnCoins += Math.max(2, Math.round(actualHeal * 0.4 * coinMult));
+            spawnFloatText('player', '+' + actualHeal + ' HP', '#4ade80', 14);
+            spawnRisingOrbs(0.28, 0.55, '#4ade80', 14);
+            SoundFX.heal();
+          }
+        }
+        if (cHeal > 0) {
+          const actualHeal = Math.min(cHeal, state.enemyMaxHp - state.enemyHp);
+          state.enemyHp += actualHeal;
+          if (actualHeal > 0) {
+            spawnFloatText('enemy', '+' + actualHeal + ' HP', '#4ade80', 14);
+            spawnRisingOrbs(0.72, 0.55, '#4ade80', 14);
+          }
+        }
+
+        if (pSuperGain > 0) {
+          state.playerSuper = Math.min(3, state.playerSuper + pSuperGain);
+          turnCoins += Math.round(4 * pSuperGain * coinMult);
+          spawnFloatText('player', '+' + pSuperGain + ' SUPER', '#00f0ff', -14);
+          spawnRisingOrbs(0.28, 0.5, '#00f0ff', 10);
+          if (specialFx !== 'block') SoundFX.superCharge();
+        }
+        if (cSuperGain > 0) {
+          state.enemySuper = Math.min(3, state.enemySuper + cSuperGain);
+          spawnFloatText('enemy', '+' + cSuperGain + ' SUPER', '#00f0ff', -14);
+          spawnRisingOrbs(0.72, 0.5, '#00f0ff', 10);
+        }
+
+        if (turnCoins > 0) {
+          awardLiveCoins(turnCoins);
+        }
+
+        resultBanner.className = 'result-banner ' + bannerClass;
+        resultBanner.textContent = bannerText.trim();
+
+        updateBars();
+
+        if (state.playerHp <= 0 || state.enemyHp <= 0) {
+          setTimeout(function () { finishBattle(); }, 1150);
+        } else {
+          setTimeout(function () {
+            state.locked = false;
+            resetArena();
+            updateBars();
+          }, 1850);
+        }
+      }
+
+      function finishBattle() {
+        const victory = state.enemyHp <= 0 && state.playerHp > 0;
+        let bonusCoins = 0;
+
+        if (victory) {
+          bonusCoins = Math.round((60 + (state.playerHp / state.playerMaxHp) * 50 + state.supersUsed * 20) * state.playerStats.coinMult);
+          save.cpuLevel += 1;
+          SoundFX.victory();
+          vibratePattern([40, 40, 80]);
+        } else {
+          bonusCoins = Math.round(20 * state.playerStats.coinMult);
+          SoundFX.defeat();
+          vibratePattern([80, 60, 120]);
+        }
+
+        save.coins += bonusCoins;
+        save.round += 1;
+        persistSave();
+
+        const titleEl = document.getElementById('modalTitle');
+        titleEl.textContent = victory ? '🏆 VICTORY!' : '💀 DEFEATED';
+        titleEl.className = 'modal-title ' + (victory ? 'victory' : 'defeat');
+
+        endModalBox.classList.remove('victory-glow', 'defeat-glow');
+        endModalBox.classList.add(victory ? 'victory-glow' : 'defeat-glow');
+
+        document.getElementById('sumDamage').textContent = state.damageDealt;
+        document.getElementById('sumHp').textContent = Math.max(0, state.playerHp) + ' / ' + state.playerMaxHp;
+        document.getElementById('sumSupers').textContent = state.supersUsed;
+        document.getElementById('sumCoins').textContent = '+' + bonusCoins;
+        document.getElementById('sumTotalCoins').textContent = save.coins;
+
+        closeUpgradeModal();
+        closeBattleMenuModal();
+        closeHelpModal();
+        closeSettingsModal();
+        closeOracleConfirmModal();
+
+        updateBars();
+        endBattleModal.classList.add('active');
+      }
+
+      superMoveBtn.addEventListener('click', handlePlayerSuper);
+      document.getElementById('nextBattleBtn').addEventListener('click', function () {
+        SoundFX.tap();
+        startNewBattle();
+      });
+
+      window.addEventListener('resize', resizeCanvases);
+
+      window.addEventListener('load', function () {
+        resizeCanvases();
+        renderCardsGrid();
+        renderHelpContent();
+        syncSettingsUI();
+        startNewBattle();
+        animateCanvases();
+      });
+    })();
+  </script>
+</body>
+</html>
